@@ -19,6 +19,8 @@ assets/thumbs/        카드 썸네일 (16:9, 880×495 JPEG 권장)
 003-soul-shooter/
 tools/add_project.py   새 프로젝트 추가 도우미
 tools/sync_fallback.py   index.html 안의 오프라인 사본 동기화
+tools/deploy.sh          커밋·푸시 + Pages 활성화 + 배포 확인
+tools/verify.sh          배포된 URL 응답(200) 검사
 .nojekyll             GitHub Pages 에서 Jekyll 처리 생략
 ```
 
