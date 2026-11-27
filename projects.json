@@ -1,0 +1,39 @@
+{
+  "goal": 100,
+  "title": "100개 만들기 챌린지",
+  "projects": [
+    {
+      "id": 1,
+      "slug": "001-gamble-loop",
+      "title": "회귀 도박판",
+      "subtitle": "The Looping Table",
+      "tags": ["도박", "로그라이크"],
+      "desc": "지면 회귀, 이기면 탈출. 딜러의 속임수를 단서로 간파하고 사기 도구를 모아 100칩을 만드는 변형 블랙잭 로그라이크.",
+      "thumb": "assets/thumbs/001.jpg",
+      "status": "done",
+      "date": "2026-11-27"
+    },
+    {
+      "id": 2,
+      "slug": "002-pickaxe-boss",
+      "title": "곡괭이신 · 흑묵 결투",
+      "subtitle": "Boss Rush Prototype",
+      "tags": ["액션", "보스전"],
+      "desc": "흑백 수묵 위 붉은 칼날. 돌진·차지베기 카운터·필살기로 1:1 보스를 쓰러뜨리는 횡스크롤 액션.",
+      "thumb": "assets/thumbs/002.jpg",
+      "status": "done",
+      "date": "2026-11-27"
+    },
+    {
+      "id": 3,
+      "slug": "003-soul-shooter",
+      "title": "심연의 던전",
+      "subtitle": "SOUL SHOOTER",
+      "tags": ["슈팅", "로그라이크"],
+      "desc": "방 3개와 보스방을 도는 탑다운 탄막 슈팅. 방을 깰 때마다 3택 1 업그레이드, 무기 6종, 자동조준 지원.",
+      "thumb": "assets/thumbs/003.jpg",
+      "status": "done",
+      "date": "2026-11-27"
+    }
+  ]
+}

@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080a0f">
+<title>100개 만들기 챌린지 — 게임 프로토타입</title>
+<meta name="description" content="아이디어를 하나씩 게임으로 만드는 100개 챌린지. 설치 없이 링크만 누르면 브라우저에서 바로 플레이.">
+<meta property="og:title" content="100개 만들기 챌린지 — 게임 프로토타입">
+<meta property="og:description" content="아이디어를 하나씩 게임으로 만드는 100개 챌린지. 링크만 누르면 바로 플레이.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+<style>
+  :root{
+    --bg:#080a0f;
+    --bg-2:#0c1019;
+    --panel:#121826;
+    --panel-2:#161d2c;
+    --line:rgba(255,255,255,.085);
+    --line-strong:rgba(255,255,255,.16);
+    --txt:#eef1f7;
+    --dim:#98a2b6;
+    --dim-2:#6d778c;
+    --accent:#8b6bff;
+    --accent-2:#2dd4e8;
+    --gold:#f6c65b;
+    --radius:16px;
+    --font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--txt);
+    font-family:var(--font);
+    line-height:1.55;
+    -webkit-tap-highlight-color:transparent;
+    word-break:keep-all;
+    overflow-wrap:anywhere;
+  }
+  a{color:inherit;text-decoration:none}
+  .wrap{width:100%;max-width:1120px;margin:0 auto;padding:0 18px}
+
+  /* ---------- hero ---------- */
+  .hero{
+    position:relative;
+    overflow:hidden;
+    border-bottom:1px solid var(--line);
+    background:
+      radial-gradient(680px 320px at 12% -8%, rgba(139,107,255,.30), transparent 70%),
+      radial-gradient(620px 320px at 92% 6%, rgba(45,212,232,.16), transparent 70%),
+      linear-gradient(180deg,#0b0e17 0%,var(--bg) 100%);
+  }
+  .hero-inner{padding:34px 0 30px}
+  .eyebrow{
+    margin:0 0 12px;
+    font-size:12px;
+    letter-spacing:.14em;
+    font-weight:700;
+    color:var(--accent-2);
+    text-transform:uppercase;
+  }
+  h1{
+    margin:0;
+    font-size:clamp(28px,7.2vw,46px);
+    line-height:1.15;
+    letter-spacing:-.02em;
+    font-weight:800;
+  }
+  h1 .grad{
+    background:linear-gradient(92deg,var(--gold),#ff8ab5 55%,var(--accent));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .sub{
+    margin:12px 0 0;
+    max-width:46ch;
+    color:var(--dim);
+    font-size:clamp(14px,3.6vw,16px);
+  }
+  .sub b{color:var(--txt);font-weight:700}
+
+  /* ---------- progress ---------- */
+  .progress{
+    margin-top:22px;
+    padding:16px 16px 14px;
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012));
+    backdrop-filter:blur(6px);
+  }
+  .progress-top{
+    display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+    font-size:13px;color:var(--dim);
+  }
+  .count{font-variant-numeric:tabular-nums}
+  .count b{font-size:22px;color:var(--txt);font-weight:800;letter-spacing:-.01em}
+  .count span{color:var(--dim-2)}
+  .pct{font-variant-numeric:tabular-nums;font-weight:700;color:var(--gold)}
+  .bar{
+    position:relative;
+    margin-top:10px;
+    height:10px;
+    border-radius:999px;
+    background:rgba(255,255,255,.075);
+    overflow:hidden;
+  }
+  .bar i{
+    display:block;height:100%;width:0;
+    border-radius:999px;
+    background:linear-gradient(90deg,var(--gold),#ff8ab5 55%,var(--accent));
+    box-shadow:0 0 18px rgba(139,107,255,.45);
+    transition:width .9s cubic-bezier(.2,.8,.2,1);
+  }
+  .ticks{
+    margin-top:10px;display:flex;justify-content:space-between;
+    font-size:11.5px;color:var(--dim-2);letter-spacing:.02em;
+  }
+
+  /* ---------- list ---------- */
+  main{padding:26px 0 10px}
+  .section-head{
+    display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+    margin:0 0 14px;
+  }
+  .section-head h2{margin:0;font-size:17px;letter-spacing:-.01em}
+  .section-head span{font-size:12.5px;color:var(--dim-2)}
+
+  .grid{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:16px;
+  }
+  @media (min-width:600px){ .grid{grid-template-columns:1fr 1fr} }
+  @media (min-width:940px){ .grid{grid-template-columns:repeat(3,1fr)} }
+
+  .card{
+    display:flex;flex-direction:column;
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    background:linear-gradient(180deg,var(--panel-2),var(--panel));
+    overflow:hidden;
+    transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+  }
+  .card:hover,.card:focus-visible{
+    transform:translateY(-3px);
+    border-color:var(--line-strong);
+    box-shadow:0 18px 40px rgba(0,0,0,.45);
+    outline:none;
+  }
+  .thumb{
+    position:relative;
+    aspect-ratio:16/9;
+    background:#0a0d14;
+    overflow:hidden;
+  }
+  .thumb img{
+    display:block;width:100%;height:100%;object-fit:cover;
+    transition:transform .35s ease, opacity .3s ease;
+    opacity:0;
+  }
+  .thumb img.is-loaded{opacity:1}
+  .card:hover .thumb img{transform:scale(1.03)}
+  .thumb::after{
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(180deg,rgba(8,10,15,0) 45%,rgba(8,10,15,.55) 100%);
+    pointer-events:none;
+  }
+  .num{
+    position:absolute;top:10px;left:10px;z-index:2;
+    padding:4px 9px;border-radius:999px;
+    font-size:12px;font-weight:800;letter-spacing:.03em;
+    color:#0b0d14;
+    background:linear-gradient(180deg,#ffe6a6,var(--gold));
+    box-shadow:0 4px 14px rgba(0,0,0,.4);
+    font-variant-numeric:tabular-nums;
+  }
+  .play-chip{
+    position:absolute;right:10px;bottom:10px;z-index:2;
+    display:inline-flex;align-items:center;gap:5px;
+    padding:6px 11px;border-radius:999px;
+    font-size:12.5px;font-weight:700;color:#eaf7ff;
+    background:rgba(10,14,22,.72);
+    border:1px solid rgba(255,255,255,.22);
+    backdrop-filter:blur(4px);
+  }
+  .body{padding:14px 15px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+  .tags{display:flex;flex-wrap:wrap;gap:6px}
+  .tag{
+    font-size:11px;font-weight:700;letter-spacing:.02em;
+    padding:3px 8px;border-radius:6px;
+    color:#cbd3e6;background:rgba(255,255,255,.07);
+    border:1px solid var(--line);
+  }
+  .card h3{
+    margin:0;font-size:19px;line-height:1.3;letter-spacing:-.01em;font-weight:800;
+  }
+  .card h3 small{display:block;font-size:11.5px;font-weight:600;color:var(--dim-2);letter-spacing:.04em;margin-top:3px}
+  .card p{margin:0;font-size:13.5px;color:var(--dim);line-height:1.6}
+  .cta{
+    margin-top:auto;padding-top:6px;
+    display:inline-flex;align-items:center;gap:6px;
+    font-size:13.5px;font-weight:800;color:var(--accent-2);
+  }
+  .cta::after{content:"→";transition:transform .18s ease}
+  .card:hover .cta::after{transform:translateX(3px)}
+
+  /* upcoming slots */
+  .slot{
+    display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;
+    min-height:112px;
+    border:1px dashed rgba(255,255,255,.13);
+    border-radius:var(--radius);
+    background:linear-gradient(180deg,rgba(255,255,255,.022),rgba(255,255,255,.006));
+    color:var(--dim-2);
+  }
+  .slot b{font-size:14px;color:#8d97ab;font-variant-numeric:tabular-nums;letter-spacing:.03em}
+  .slot span{font-size:11.5px;letter-spacing:.02em}
+  .slot.more{grid-column:1/-1;min-height:74px}
+
+  /* footer */
+  footer{
+    margin-top:26px;padding:22px 0 34px;
+    border-top:1px solid var(--line);
+    color:var(--dim-2);font-size:12.5px;
+  }
+  footer a{color:var(--dim);border-bottom:1px solid rgba(255,255,255,.18)}
+  footer .row{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between}
+
+  .empty{padding:26px;text-align:center;color:var(--dim);border:1px dashed var(--line);border-radius:var(--radius)}
+
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important;animation:none !important}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap hero-inner">
+    <p class="eyebrow">Make 100 · Game Prototypes</p>
+    <h1>100개 만들기 <span class="grad">챌린지</span></h1>
+    <p class="sub">아이디어를 하나씩 게임으로 만들어 <b>100번째 칸</b>까지 채웁니다. 설치도, 로그인도 없이 링크만 누르면 브라우저에서 바로 플레이.</p>
+
+    <div class="progress">
+      <div class="progress-top">
+        <span class="count"><b id="done-count">0</b><span> / <span id="goal-count">100</span> 완료</span></span>
+        <span class="pct" id="pct">0%</span>
+      </div>
+      <div class="bar"><i id="bar-fill"></i></div>
+      <div class="ticks"><span id="next-label">다음 칸 · #001</span><span id="bar-goal">GOAL 100</span></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="section-head">
+    <h2>플레이 가능한 프로토타입</h2>
+    <span id="grid-note">최신순으로 채워집니다</span>
+  </div>
+  <section class="grid" id="grid" aria-live="polite"></section>
+</main>
+
+<footer>
+  <div class="wrap row">
+    <span>© 2026 최종연 · 만드는 중</span>
+    <span><a href="https://github.com/Jyeon324/100-games" target="_blank" rel="noopener">GitHub 저장소</a> · 모든 게임은 스마트폰 터치로 플레이할 수 있어요</span>
+  </div>
+</footer>
+
+<script id="projects-data" type="application/json">
+{"goal":100,"projects":[{"id":1,"slug":"001-gamble-loop","title":"회귀 도박판","subtitle":"The Looping Table","tags":["도박","로그라이크"],"desc":"지면 회귀, 이기면 탈출. 딜러의 속임수를 단서로 간파하고 사기 도구를 모아 100칩을 만드는 변형 블랙잭 로그라이크.","thumb":"assets/thumbs/001.jpg","status":"done","date":"2026-11-27"},{"id":2,"slug":"002-pickaxe-boss","title":"곡괭이신 · 흑묵 결투","subtitle":"Boss Rush Prototype","tags":["액션","보스전"],"desc":"흑백 수묵 위 붉은 칼날. 돌진·차지베기 카운터·필살기로 1:1 보스를 쓰러뜨리는 횡스크롤 액션.","thumb":"assets/thumbs/002.jpg","status":"done","date":"2026-11-27"},{"id":3,"slug":"003-soul-shooter","title":"심연의 던전","subtitle":"SOUL SHOOTER","tags":["슈팅","로그라이크"],"desc":"방 3개와 보스방을 도는 탑다운 탄막 슈팅. 방을 깰 때마다 3택 1 업그레이드, 무기 6종, 자동조준 지원.","thumb":"assets/thumbs/003.jpg","status":"done","date":"2026-11-27"}]}
+</script>
+<script>
+(function(){
+  "use strict";
+
+  var grid = document.getElementById('grid');
+
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function pad(n){ return String(n).padStart(3,'0'); }
+
+  function readEmbedded(){
+    try{
+      var raw = document.getElementById('projects-data').textContent;
+      var data = JSON.parse(raw);
+      return (data && Array.isArray(data.projects)) ? data : {goal:100, projects:[]};
+    }catch(e){ return {goal:100, projects:[]}; }
+  }
+
+  function loadData(){
+    // projects.json is the single source of truth; the inline copy is only a
+    // fallback for opening index.html straight from disk (file://).
+    if(location.protocol === 'file:') return Promise.resolve(readEmbedded());
+    return fetch('projects.json?v=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function(d){ return (d && Array.isArray(d.projects)) ? d : readEmbedded(); })
+      .catch(function(){ return readEmbedded(); });
+  }
+
+  function card(p){
+    var href = './' + String(p.slug || (pad(p.id) + '-game')).replace(/^\/+|\/+$/g,'') + '/';
+    var tags = (p.tags || []).map(function(t){ return '<span class="tag">' + esc(t) + '</span>'; }).join('');
+    var sub = p.subtitle ? '<small>' + esc(p.subtitle) + '</small>' : '';
+    var thumb = p.thumb
+      ? '<img src="' + esc(p.thumb) + '" alt="' + esc(p.title) + ' 미리보기" loading="lazy" decoding="async" width="880" height="495">'
+      : '';
+    return '<a class="card" href="' + esc(href) + '" data-id="' + esc(p.id) + '">' +
+      '<div class="thumb">' + thumb +
+        '<span class="num">#' + pad(p.id) + '</span>' +
+        '<span class="play-chip">▶ 바로 플레이</span>' +
+      '</div>' +
+      '<div class="body">' +
+        '<div class="tags">' + tags + '</div>' +
+        '<h3>' + esc(p.title) + sub + '</h3>' +
+        '<p>' + esc(p.desc || '') + '</p>' +
+        '<span class="cta">플레이하기</span>' +
+      '</div>' +
+    '</a>';
+  }
+
+  function slot(n){
+    return '<div class="slot"><b>#' + pad(n) + '</b><span>준비 중</span></div>';
+  }
+
+  function render(data){
+    var goal = Number(data.goal) > 0 ? Number(data.goal) : 100;
+    var list = (data.projects || []).filter(function(p){ return p && p.status !== 'wip'; })
+      .sort(function(a,b){ return (a.id || 0) - (b.id || 0); });
+
+    var done = list.length;
+    var pct = Math.min(100, Math.round(done / goal * 1000) / 10);
+    document.getElementById('done-count').textContent = done;
+    document.getElementById('goal-count').textContent = goal;
+    document.getElementById('pct').textContent = pct + '%';
+    document.getElementById('bar-goal').textContent = 'GOAL ' + goal;
+    var bars = document.getElementById('bar-fill');
+    requestAnimationFrame(function(){ bars.style.width = Math.max(pct, done ? 2 : 0) + '%'; });
+
+    var maxId = list.reduce(function(m,p){ return Math.max(m, Number(p.id) || 0); }, 0);
+    var nextId = Math.min(maxId + 1, goal);
+    document.getElementById('next-label').textContent = done >= goal
+      ? '100개 완성 🎉'
+      : '다음 칸 · #' + pad(nextId);
+
+    var html = list.map(card).join('');
+
+    if(done < goal){
+      var ghostFrom = nextId;
+      var ghostTo = Math.min(goal, ghostFrom + 8);
+      for(var n = ghostFrom; n <= ghostTo; n++) html += slot(n);
+      if(ghostTo < goal) html += '<div class="slot more"><b>#' + pad(ghostTo + 1) + ' ~ #' + pad(goal) + '</b><span>' + (goal - ghostTo) + '칸 남음</span></div>';
+    }
+
+    grid.innerHTML = html || '<div class="empty">아직 공개된 프로토타입이 없어요.</div>';
+
+    Array.prototype.forEach.call(grid.querySelectorAll('.thumb img'), function(img){
+      if(img.complete) img.classList.add('is-loaded');
+      else{
+        img.addEventListener('load', function(){ img.classList.add('is-loaded'); });
+        img.addEventListener('error', function(){ img.style.display = 'none'; });
+      }
+    });
+  }
+
+  loadData().then(render);
+})();
+</script>
+</body>
+</html>

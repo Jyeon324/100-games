@@ -1,0 +1,2017 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1512">
+<title>회귀 도박판 — The Looping Table</title>
+<style>
+:root{
+  --felt:#0d3b2c;
+  --felt-deep:#061d17;
+  --felt-light:#155741;
+  --gold:#c9a227;
+  --gold-hi:#f3dc92;
+  --gold-dim:#7d6420;
+  --red:#a8271f;
+  --red-hi:#e0483a;
+  --cream:#efe6d0;
+  --cream-dim:#c9bfa6;
+  --ink:#12100c;
+  --panel:#0b1512;
+  --panel-2:#101c17;
+  --line:rgba(201,162,39,.28);
+  --shadow:0 10px 30px rgba(0,0,0,.55);
+  --r:12px;
+  --card-w:clamp(50px,8vw,84px);
+  --card-h:calc(var(--card-w) * 1.42);
+  --font-kr:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",system-ui,sans-serif;
+  --font-serif:"Iowan Old Style","Palatino Linotype","Book Antiqua",Georgia,"Batang","Noto Serif CJK KR","Nanum Myeongjo",serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0;
+  font-family:var(--font-kr);
+  color:var(--cream);
+  background:#050b09;
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+  user-select:none;
+}
+button{font-family:inherit;color:inherit;cursor:pointer;border:none;background:none}
+.hidden{display:none !important}
+
+/* ---------- textures ---------- */
+#feltTex{
+  position:fixed;inset:0;z-index:-3;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 34%, #175b44 0%, #0e3d2e 38%, #08241b 70%, #04120e 100%),
+    #061a14;
+}
+#feltTex::after{
+  content:"";position:absolute;inset:0;opacity:.5;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='180' height='180' filter='url(%23n)' opacity='0.5'/></svg>");
+}
+#vignette{
+  position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:radial-gradient(ellipse 75% 65% at 50% 45%, rgba(0,0,0,0) 40%, rgba(0,0,0,.55) 78%, rgba(0,0,0,.9) 100%);
+}
+#lamplight{
+  position:fixed;right:-6vw;top:-8vh;width:46vw;height:52vh;z-index:-1;pointer-events:none;
+  background:radial-gradient(circle at 60% 40%, rgba(255,196,92,.16), rgba(255,170,60,.05) 45%, transparent 70%);
+  filter:blur(6px);
+  animation:lamp 9s ease-in-out infinite;
+}
+@keyframes lamp{0%,100%{opacity:.85;transform:translateY(0)}50%{opacity:1;transform:translateY(6px)}}
+
+/* ---------- layout ---------- */
+#app{
+  position:fixed;inset:0;
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  padding:max(8px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom));
+  gap:8px;
+}
+#hud{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:0 2px;
+}
+.plate{
+  position:relative;
+  border-radius:8px;
+  padding:6px 12px 7px;
+  background:linear-gradient(180deg,#1a2a22,#0c1613);
+  border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 3px 10px rgba(0,0,0,.5);
+}
+.plate::before{
+  content:"";position:absolute;inset:3px;border:1px solid rgba(201,162,39,.16);border-radius:5px;pointer-events:none;
+}
+.loop-plate{display:flex;align-items:baseline;gap:8px;padding-right:14px}
+.plate-title{font-family:var(--font-serif);font-size:10px;letter-spacing:.28em;color:var(--gold-dim)}
+.plate-loop{font-family:var(--font-serif);font-size:clamp(18px,3.4vw,24px);font-weight:700;color:var(--gold-hi);line-height:1;text-shadow:0 0 12px rgba(243,220,146,.25)}
+.plate-loop small{font-size:.55em;color:var(--gold-dim);margin-right:2px;letter-spacing:.1em}
+.debt{font-size:11px;color:var(--cream-dim);letter-spacing:.06em;border-left:1px solid rgba(201,162,39,.2);padding-left:9px}
+.debt b{color:var(--gold-hi);font-variant-numeric:tabular-nums;font-size:13px}
+.debt .slash{color:#5c5847;margin:0 2px}
+.hud-title{
+  font-family:var(--font-serif);letter-spacing:.34em;font-size:clamp(11px,2.1vw,15px);
+  color:rgba(239,230,208,.5);text-transform:uppercase;white-space:nowrap;
+  text-shadow:0 1px 0 #000;
+}
+.hud-title b{color:var(--gold);letter-spacing:.1em}
+.hud-btns{display:flex;gap:6px}
+.btn-plate{
+  display:flex;align-items:center;gap:6px;
+  min-height:34px;padding:0 10px;border-radius:8px;
+  background:linear-gradient(180deg,#1b2c24,#0b1512);
+  border:1px solid var(--line);color:var(--cream-dim);
+  font-size:12px;letter-spacing:.06em;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 2px 6px rgba(0,0,0,.45);
+  transition:transform .08s,border-color .15s,color .15s;
+}
+.btn-plate:hover{border-color:rgba(201,162,39,.55);color:var(--gold-hi)}
+.btn-plate:active{transform:translateY(1px)}
+.btn-plate.dim{opacity:.45}
+.badge{
+  min-width:17px;height:17px;padding:0 4px;border-radius:9px;
+  background:var(--red);color:#fff;font-size:10px;line-height:17px;text-align:center;font-weight:700;
+  box-shadow:0 0 8px rgba(224,72,58,.5);
+}
+.badge.zero{display:none}
+
+/* ---------- table ---------- */
+#table-area{
+  display:grid;grid-template-columns:minmax(0,1fr) 292px;gap:10px;
+  min-height:0;
+}
+#table{
+  position:relative;min-height:0;overflow:hidden;
+  display:grid;grid-template-rows:auto minmax(48px,1fr) auto;
+  border-radius:22px;
+  padding:clamp(6px,1.4vw,14px) clamp(8px,2vw,22px);
+  background:
+    radial-gradient(ellipse 80% 70% at 50% 38%, #13543f 0%, #0d3b2c 42%, #082319 78%, #051611 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(201,162,39,.22),
+    inset 0 0 60px rgba(0,0,0,.7),
+    0 18px 40px rgba(0,0,0,.55);
+}
+#table::before{
+  content:"";position:absolute;inset:0;border-radius:22px;pointer-events:none;opacity:.35;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='4' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='220' height='220' filter='url(%23n)' opacity='0.45'/></svg>");
+}
+#table::after{
+  content:"";position:absolute;inset:9px;border-radius:16px;pointer-events:none;
+  border:1px solid rgba(201,162,39,.14);
+  box-shadow:0 0 30px rgba(0,0,0,.35) inset;
+}
+.zone{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+#dealerZone{padding-top:2px}
+#playerZone{padding-bottom:0}
+.hand{display:flex;justify-content:center;align-items:flex-end;gap:clamp(4px,1vw,9px);min-height:var(--card-h);perspective:800px}
+
+/* cards */
+.card{
+  position:relative;width:var(--card-w);height:var(--card-h);flex:0 0 auto;
+  border-radius:7px;padding:3px 5px;
+  background:
+    linear-gradient(155deg,#f7f1e2 0%,#e6dcc4 55%,#d3c6ab 100%);
+  color:#1a1712;
+  box-shadow:0 6px 14px rgba(0,0,0,.55), inset 0 0 0 1px rgba(0,0,0,.28), inset 0 0 22px rgba(120,96,50,.22);
+  font-family:var(--font-serif);
+  transform-style:preserve-3d;
+}
+.card.fresh{animation:dealIn .32s cubic-bezier(.2,.7,.3,1) both}
+.card::after{
+  content:"";position:absolute;inset:0;border-radius:7px;pointer-events:none;opacity:.35;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/><feColorMatrix type='saturate' values='0'/></filter><rect width='90' height='90' filter='url(%23m)' opacity='0.35'/></svg>");
+  mix-blend-mode:multiply;
+}
+@keyframes dealIn{from{opacity:0;transform:translateY(-26px) rotate(-7deg) scale(.9)}to{opacity:1;transform:none}}
+.card .cnr{position:absolute;font-size:calc(var(--card-w)*.28);line-height:1;font-weight:700;letter-spacing:-.03em;display:flex;flex-direction:column;align-items:center}
+.card .cnr i{font-style:normal;font-size:.68em;line-height:1;opacity:.9;margin-top:1px}
+.card .cnr b{font-weight:700}
+.card .cnr.tl{left:4px;top:3px}
+.card .cnr.br{right:4px;bottom:3px;transform:rotate(180deg)}
+.card .pip{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:calc(var(--card-w)*.52);line-height:1;filter:drop-shadow(0 1px 0 rgba(255,255,255,.4))}
+.card.red{color:#9c1f18}
+.card.red .pip{color:#a8271f}
+.card.black{color:#171512}
+.card.back{
+  background:
+    repeating-linear-gradient(45deg,#1a2f52 0 4px,#152744 4px 8px),
+    linear-gradient(160deg,#27406b,#0f1c31);
+  box-shadow:0 6px 14px rgba(0,0,0,.55), inset 0 0 0 1px rgba(201,162,39,.35), inset 0 0 30px rgba(0,0,0,.55);
+  overflow:hidden;
+}
+.card.back .pip{font-size:calc(var(--card-w)*.4);color:rgba(201,162,39,.75);text-shadow:0 0 10px rgba(201,162,39,.4)}
+.card.back::before{
+  content:"";position:absolute;inset:4px;border:1px solid rgba(201,162,39,.35);border-radius:4px;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(201,162,39,.16), transparent 62%);
+}
+.card.sel{cursor:pointer;outline:2px solid var(--gold-hi);outline-offset:2px;animation:selPulse 1s ease-in-out infinite}
+@keyframes selPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25)}}
+.card.cursed{box-shadow:0 0 22px rgba(224,72,58,.55), 0 6px 14px rgba(0,0,0,.55), inset 0 0 0 1px rgba(224,72,58,.5)}
+.card.cursed .pip::after{
+  content:"◑";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  color:rgba(168,39,31,.35);font-size:1.1em;
+}
+.card.win{animation:winGlow .8s ease-out}
+@keyframes winGlow{0%{box-shadow:0 0 0 rgba(243,220,146,0)}40%{box-shadow:0 0 26px rgba(243,220,146,.85)}100%{box-shadow:0 6px 14px rgba(0,0,0,.55)}}
+
+/* die */
+.die{
+  width:calc(var(--card-w) * .58);height:calc(var(--card-w) * .58);flex:0 0 auto;
+  border-radius:9px;padding:3px;
+  display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+  gap:1px;
+  background:linear-gradient(150deg,#e8d9a6,#c2a85f 55%,#8f7935);
+  box-shadow:0 5px 11px rgba(0,0,0,.55), inset 0 0 0 1px rgba(90,70,20,.55), inset 0 1px 0 rgba(255,255,255,.5);
+  position:relative;
+}
+.die.fresh{animation:dealIn .3s cubic-bezier(.2,.7,.3,1) both}
+.die i{display:block;border-radius:50%;background:radial-gradient(circle at 35% 32%,#4a3a16,#1a1408 70%);box-shadow:inset 0 1px 1px rgba(255,255,255,.25);opacity:0}
+.die i.on{opacity:1}
+.die.back{
+  background:
+    repeating-linear-gradient(45deg,#22365c 0 3px,#16253f 3px 6px);
+  box-shadow:0 5px 11px rgba(0,0,0,.55), inset 0 0 0 1px rgba(201,162,39,.5);
+  color:var(--gold-hi);font-family:var(--font-serif);display:flex;align-items:center;justify-content:center;font-size:calc(var(--card-w)*.3);
+}
+.die.rolling{animation:rollIt .5s cubic-bezier(.3,1.5,.5,1)}
+@keyframes rollIt{0%{transform:rotate(0) scale(1)}50%{transform:rotate(200deg) scale(1.14)}100%{transform:rotate(360deg) scale(1)}}
+.die.hl{box-shadow:0 0 18px rgba(243,220,146,.85), 0 5px 11px rgba(0,0,0,.55), inset 0 0 0 1px rgba(201,162,39,.9)}
+.dieLabel{font-size:9px;letter-spacing:.16em;color:rgba(239,230,208,.4);text-align:center}
+
+.dealrow{display:flex;align-items:flex-end;gap:clamp(5px,1.2vw,12px);justify-content:center}
+.sideCol{display:flex;flex-direction:column;align-items:center;gap:3px}
+
+/* name + total */
+.nametag{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:.22em;color:rgba(239,230,208,.42)}
+.nametag .nm{color:rgba(239,230,208,.7)}
+.nametag .sub{color:var(--gold-dim);font-family:var(--font-serif)}
+.totalbox{
+  display:flex;align-items:center;gap:7px;
+  padding:2px 10px;border-radius:6px;
+  background:linear-gradient(180deg,rgba(9,20,16,.92),rgba(4,11,9,.92));
+  border:1px solid rgba(201,162,39,.3);
+  box-shadow:0 2px 8px rgba(0,0,0,.5), inset 0 0 12px rgba(0,0,0,.6);
+}
+.totalbox .tl{font-size:9px;letter-spacing:.18em;color:rgba(239,230,208,.45)}
+.totalbox .tv{font-family:var(--font-serif);font-size:clamp(15px,2.6vw,21px);color:var(--gold-hi);font-variant-numeric:tabular-nums;min-width:1.4em;text-align:center}
+.totalbox.soft .tv{color:#b9d8c6}
+.totalbox.bust .tv{color:var(--red-hi)}
+.totalbox .tv .q{color:rgba(239,230,208,.4)}
+
+/* center */
+#feltCenter{
+  position:relative;z-index:1;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  min-height:0;padding:2px 0;
+}
+.zone.empty .hand,.zone.empty .die,.zone.empty .dieLabel,.zone.empty .totalbox{visibility:hidden}
+#pot{display:flex;align-items:center;justify-content:center;gap:8px;min-height:26px}
+.potstack{display:flex;align-items:center;gap:2px}
+.potlabel{font-size:10px;letter-spacing:.14em;color:rgba(201,162,39,.75);text-shadow:0 1px 2px #000}
+#emblem{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;pointer-events:none;user-select:none}
+#emblem .ring{
+  width:clamp(76px,13vw,124px);aspect-ratio:1;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  border:1px solid rgba(201,162,39,.13);
+  box-shadow:0 0 0 6px rgba(201,162,39,.03), 0 0 0 7px rgba(201,162,39,.09), inset 0 0 34px rgba(0,0,0,.35);
+}
+#emblem .ring span{font-family:var(--font-serif);font-size:clamp(26px,4.4vw,42px);letter-spacing:.04em;color:rgba(201,162,39,.26)}
+#emblem .house{font-size:7.5px;letter-spacing:.36em;color:rgba(201,162,39,.28);text-indent:.36em}
+.chip{
+  width:22px;height:22px;border-radius:50%;position:relative;flex:0 0 auto;
+  box-shadow:0 3px 0 rgba(0,0,0,.45), 0 4px 8px rgba(0,0,0,.5), inset 0 0 0 2px rgba(255,255,255,.18);
+  animation:chipDrop .3s ease both;
+  font-size:8px;color:rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;font-weight:700;
+  font-family:var(--font-kr);
+}
+.chip.c5{background:repeating-conic-gradient(#1f6b46 0 12%,#0e3b26 0 25%)}
+.chip.c10{background:repeating-conic-gradient(#24547e 0 12%,#102a42 0 25%)}
+.chip.c25{background:repeating-conic-gradient(#8e2a24 0 12%,#4a1410 0 25%)}
+.chip.c50{background:repeating-conic-gradient(#4a3a6e 0 12%,#241c38 0 25%)}
+.chip.c100{background:repeating-conic-gradient(#2b2b2b 0 12%,#101010 0 25%)}
+@keyframes chipDrop{from{transform:translateY(-14px);opacity:0}to{transform:none;opacity:1}}
+#tableMsg{
+  font-size:clamp(11px,1.9vw,13px);letter-spacing:.05em;color:rgba(239,230,208,.62);
+  text-align:center;max-width:520px;line-height:1.5;min-height:1.5em;
+}
+#tableMsg.warn{color:#e5b45c}
+#tableMsg.bad{color:#e0483a}
+#tableMsg.good{color:#9be3b8}
+#tableMsg .k{color:var(--gold-hi)}
+
+/* log */
+#logPanel{
+  display:flex;flex-direction:column;min-height:0;
+  border-radius:14px;
+  background:linear-gradient(180deg,rgba(10,20,16,.82),rgba(5,12,9,.9));
+  border:1px solid rgba(201,162,39,.16);
+  box-shadow:inset 0 0 30px rgba(0,0,0,.55);
+  overflow:hidden;
+}
+.log-head{
+  font-size:9px;letter-spacing:.3em;color:var(--gold-dim);
+  padding:8px 11px 6px;border-bottom:1px solid rgba(201,162,39,.14);
+  display:flex;justify-content:space-between;align-items:center;
+}
+#log{flex:1;overflow-y:auto;padding:8px 10px 12px;font-size:11.5px;line-height:1.55;scrollbar-width:thin}
+#log::-webkit-scrollbar{width:4px}
+#log::-webkit-scrollbar-thumb{background:rgba(201,162,39,.25);border-radius:4px}
+.le{margin:0 0 6px;color:rgba(239,230,208,.62);animation:logIn .3s ease both;word-break:keep-all}
+@keyframes logIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.le .t{color:rgba(201,162,39,.6);font-variant-numeric:tabular-nums;margin-right:5px;font-size:10px}
+.le.tell{color:#d9b46a;font-style:italic}
+.le.tell::before{content:"… ";opacity:.7}
+.le.bad{color:#e0756a}
+.le.good{color:#8fd6ad}
+.le.gold{color:var(--gold-hi)}
+.le.sys{color:rgba(239,230,208,.35);font-size:10.5px;letter-spacing:.04em}
+.le.clue{color:#f0c95e;font-weight:600}
+.le.clue::before{content:"✦ ";}
+
+/* controls */
+#controls{
+  display:flex;flex-direction:column;gap:7px;
+  padding:8px 10px 10px;border-radius:14px;
+  background:linear-gradient(180deg,rgba(14,24,19,.92),rgba(6,12,9,.95));
+  border:1px solid rgba(201,162,39,.2);
+  box-shadow:0 -6px 24px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.04);
+}
+.row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:center}
+.rowlabel{font-size:10px;letter-spacing:.2em;color:var(--gold-dim);margin-right:2px}
+.chipbtn{
+  min-width:56px;min-height:44px;padding:0 12px;border-radius:9px;
+  background:linear-gradient(180deg,#1c2e25,#0d1713);
+  border:1px solid rgba(201,162,39,.32);
+  font-size:14px;font-family:var(--font-serif);color:var(--cream);
+  font-variant-numeric:tabular-nums;
+  box-shadow:0 2px 0 rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.05);
+  transition:border-color .15s,color .15s,transform .08s,background .2s;
+}
+.chipbtn:hover:not(:disabled){border-color:var(--gold);color:var(--gold-hi)}
+.chipbtn:active:not(:disabled){transform:translateY(1px)}
+.chipbtn.sel{border-color:var(--gold-hi);color:var(--gold-hi);background:linear-gradient(180deg,#243b30,#14231c);box-shadow:0 0 14px rgba(243,220,146,.22), inset 0 0 0 1px rgba(243,220,146,.25)}
+.chipbtn:disabled{opacity:.3;cursor:not-allowed}
+.btn-primary{
+  min-height:46px;padding:0 26px;border-radius:10px;
+  background:linear-gradient(180deg,#f3dc92,#c9a227 60%,#a8851a);
+  color:#14120c;font-weight:800;font-size:15px;letter-spacing:.12em;
+  box-shadow:0 3px 0 #5f4a10, 0 6px 18px rgba(201,162,39,.28), inset 0 1px 0 rgba(255,255,255,.55);
+  transition:transform .08s,filter .15s;
+}
+.btn-primary:active{transform:translateY(2px);box-shadow:0 1px 0 #5f4a10}
+.btn-primary:disabled{filter:grayscale(.7) brightness(.6);cursor:not-allowed}
+.actbtn{
+  min-height:46px;min-width:88px;padding:0 18px;border-radius:10px;
+  background:linear-gradient(180deg,#1e3128,#0d1713);
+  border:1px solid rgba(201,162,39,.32);
+  font-size:14px;letter-spacing:.06em;color:var(--cream);
+  box-shadow:0 2px 0 rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.05);
+  transition:border-color .15s,color .15s,transform .08s;
+}
+.actbtn:hover:not(:disabled){border-color:var(--gold);color:var(--gold-hi)}
+.actbtn:active:not(:disabled){transform:translateY(1px)}
+.actbtn:disabled{opacity:.32;cursor:not-allowed}
+.actbtn.gold{border-color:rgba(243,220,146,.6);color:var(--gold-hi)}
+#toolRow{display:flex;gap:6px;align-items:center;margin-left:4px;padding-left:9px;border-left:1px solid rgba(201,162,39,.18)}
+.tool{
+  position:relative;
+  display:flex;flex-direction:column;align-items:center;gap:1px;
+  min-width:64px;min-height:46px;padding:3px 8px;border-radius:9px;
+  background:linear-gradient(180deg,#2a1f2e,#140e18);
+  border:1px solid rgba(201,162,39,.22);
+  color:#c8bcd0;font-size:10px;letter-spacing:.02em;line-height:1.2;
+  box-shadow:0 2px 0 rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.04);
+  transition:border-color .15s,color .15s,transform .08s;
+}
+.tool .tt{font-size:11.5px}
+.tool .tc{font-size:9px;color:rgba(201,162,39,.75);font-variant-numeric:tabular-nums}
+.tool.locked{opacity:.34;cursor:not-allowed;filter:grayscale(.6)}
+.tool.locked .tt{opacity:.75}
+.tool.armed{border-color:var(--gold-hi);color:#fff;box-shadow:0 0 16px rgba(243,220,146,.45),0 2px 0 rgba(0,0,0,.45)}
+.tool:disabled{cursor:not-allowed;opacity:.4}
+.tool:not(.locked):not(:disabled):hover{border-color:var(--gold);color:var(--gold-hi)}
+.tool:not(.locked):not(:disabled):active{transform:translateY(1px)}
+
+/* overlay + modals */
+#overlay{
+  position:fixed;inset:0;z-index:50;display:none;
+  align-items:center;justify-content:center;padding:16px;
+  background:radial-gradient(ellipse at 50% 45%,rgba(10,20,16,.72),rgba(0,0,0,.9));
+  backdrop-filter:blur(3px);
+}
+#overlay.show{display:flex;animation:fadeIn .22s ease both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{
+  position:relative;width:min(560px,100%);max-height:86dvh;overflow-y:auto;
+  border-radius:14px;padding:22px 22px 18px;
+  background:
+    linear-gradient(170deg,rgba(22,34,28,.98),rgba(8,15,12,.99));
+  border:1px solid rgba(201,162,39,.34);
+  box-shadow:0 24px 70px rgba(0,0,0,.75), inset 0 0 50px rgba(0,0,0,.5), 0 0 0 6px rgba(0,0,0,.25);
+  animation:modalIn .3s cubic-bezier(.2,.9,.3,1.1) both;
+}
+@keyframes modalIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.modal h2{
+  margin:0 0 4px;font-family:var(--font-serif);font-size:20px;letter-spacing:.06em;color:var(--gold-hi);
+}
+.modal .sub{font-size:11px;letter-spacing:.2em;color:var(--gold-dim);margin-bottom:14px}
+.modal p{margin:0 0 11px;font-size:13px;line-height:1.7;color:rgba(239,230,208,.8);word-break:keep-all}
+.modal .mbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.modal .cluebox{
+  border-left:2px solid var(--gold);padding:10px 12px;margin:12px 0;
+  background:linear-gradient(90deg,rgba(201,162,39,.1),transparent);
+  font-size:12.5px;line-height:1.65;color:#e9dcc0;font-style:italic;
+}
+.modal .unlock{
+  display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:9px;
+  background:linear-gradient(90deg,rgba(168,39,31,.16),rgba(168,39,31,.02));
+  border:1px solid rgba(224,72,58,.35);
+}
+.modal .unlock .ic{font-size:19px}
+.modal .unlock .tx b{color:#f3b6ae;font-size:13px}
+.modal .unlock .tx span{display:block;font-size:11px;color:rgba(239,230,208,.6);margin-top:2px}
+.jlist{display:flex;flex-direction:column;gap:9px;margin-top:6px}
+.jitem{padding:10px 12px;border-radius:9px;background:rgba(0,0,0,.28);border:1px solid rgba(201,162,39,.14)}
+.jitem .jh{font-size:12px;color:var(--gold-hi);font-weight:700;margin-bottom:3px}
+.jitem .jb{font-size:11.5px;line-height:1.6;color:rgba(239,230,208,.62)}
+.jitem .jc{margin-top:6px;font-size:11px;color:#8fd6ad}
+.jitem.locked{opacity:.5}
+.jitem.locked .jh{color:rgba(239,230,208,.4)}
+.rules{font-size:12.5px;line-height:1.75;color:rgba(239,230,208,.78)}
+.rules b{color:var(--gold-hi)}
+.rules ul{margin:6px 0 10px;padding-left:18px}
+.rules li{margin-bottom:5px}
+.rules .ex{display:inline-block;padding:1px 6px;border-radius:4px;background:rgba(201,162,39,.14);color:var(--gold-hi);font-variant-numeric:tabular-nums}
+
+/* title screen */
+#title{
+  position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:0;text-align:center;padding:24px;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 42%,rgba(23,70,52,.55),transparent 70%),
+    linear-gradient(180deg,#040b08,#020605);
+  transition:opacity .6s ease, transform .6s ease;
+}
+#title.gone{opacity:0;transform:scale(1.04);pointer-events:none}
+#title .over{font-size:9px;letter-spacing:.55em;color:var(--gold-dim);margin-bottom:14px}
+#title h1{
+  margin:0;font-family:var(--font-serif);font-size:clamp(34px,9vw,68px);line-height:1;
+  letter-spacing:.14em;color:#efe6d0;
+  text-shadow:0 0 30px rgba(243,220,146,.22),0 2px 0 #000;
+}
+#title h1 em{font-style:normal;color:var(--gold-hi);text-shadow:0 0 34px rgba(243,220,146,.45)}
+#title .desc{
+  margin:22px 0 0;font-size:12.5px;line-height:1.9;color:rgba(239,230,208,.55);max-width:430px;word-break:keep-all;
+}
+#title .desc b{color:var(--gold-hi);font-weight:600}
+#title .enter{
+  margin-top:32px;padding:0 34px;min-height:50px;border-radius:12px;
+  background:linear-gradient(180deg,#f3dc92,#c9a227 60%,#a8851a);
+  color:#14120c;font-weight:800;letter-spacing:.2em;font-size:14px;
+  box-shadow:0 4px 0 #5f4a10,0 10px 30px rgba(201,162,39,.25),inset 0 1px 0 rgba(255,255,255,.6);
+  animation:breathe 3.4s ease-in-out infinite;
+}
+@keyframes breathe{0%,100%{box-shadow:0 4px 0 #5f4a10,0 10px 26px rgba(201,162,39,.2),inset 0 1px 0 rgba(255,255,255,.6)}50%{box-shadow:0 4px 0 #5f4a10,0 10px 44px rgba(243,220,146,.45),inset 0 1px 0 rgba(255,255,255,.6)}}
+#title .foot{margin-top:26px;font-size:10px;letter-spacing:.28em;color:rgba(239,230,208,.22)}
+#title .mem{margin-top:12px;font-size:11px;color:var(--gold-dim);letter-spacing:.1em;min-height:1em}
+
+/* loop flash */
+#flash{
+  position:fixed;inset:0;z-index:70;pointer-events:none;display:none;
+  align-items:center;justify-content:center;flex-direction:column;gap:10px;
+  background:#000;
+}
+#flash.show{display:flex;animation:flashIn .9s ease both}
+@keyframes flashIn{0%{opacity:0}15%{opacity:1}70%{opacity:1}100%{opacity:0}}
+#flash .fl1{font-size:10px;letter-spacing:.6em;color:var(--red-hi)}
+#flash .fl2{font-family:var(--font-serif);font-size:clamp(30px,8vw,54px);letter-spacing:.2em;color:var(--cream)}
+
+.toast{
+  position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateX(-50%);
+  z-index:45;padding:9px 16px;border-radius:9px;font-size:12px;
+  background:rgba(8,16,12,.94);border:1px solid rgba(201,162,39,.35);color:var(--gold-hi);
+  box-shadow:0 8px 26px rgba(0,0,0,.6);animation:toastIn .3s ease both;pointer-events:none;
+  max-width:88vw;text-align:center;
+}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* face picker / ending stats */
+.facepick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.facebtn{
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:8px 4px 6px;border-radius:9px;border:1px solid rgba(201,162,39,.28);
+  background:linear-gradient(180deg,#1b2c24,#0b1512);font-size:10px;color:var(--cream-dim);
+  transition:border-color .15s,color .15s,transform .08s;
+}
+.facebtn:hover{border-color:var(--gold);color:var(--gold-hi)}
+.facebtn:active{transform:translateY(1px)}
+.facebtn .die{width:34px;height:34px}
+.endstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 6px}
+.endstats>div{padding:9px 6px;border-radius:8px;background:rgba(0,0,0,.3);border:1px solid rgba(201,162,39,.16);text-align:center}
+.endstats span{display:block;font-size:9px;letter-spacing:.2em;color:var(--gold-dim);margin-bottom:3px}
+.endstats b{font-family:var(--font-serif);font-size:17px;color:var(--gold-hi)}
+.endstats b.rank{color:#f3b6ae;font-size:22px}
+.btn-primary.escape{
+  background:linear-gradient(180deg,#f3b6ae,#c0392b 60%,#7d241a);
+  color:#1a0d0a;box-shadow:0 3px 0 #4a140f,0 6px 22px rgba(224,72,58,.4),inset 0 1px 0 rgba(255,255,255,.4);
+  animation:escPulse 1.8s ease-in-out infinite;
+}
+@keyframes escPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.22)}}
+
+/* responsive */
+@media (max-width:860px){
+  #table-area{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+  #logPanel{max-height:21dvh}
+  #logPanel.folded{max-height:34px}
+  .log-head{cursor:pointer}
+  #logPanel.folded #log{display:none}
+  .hud-title{display:none}
+  #toolRow{margin-left:0;padding-left:0;border-left:none;width:100%;justify-content:center}
+  .actbtn{flex:1 1 0;min-width:0;padding:0 6px;font-size:13px}
+  #btnDouble{flex:1 1 0}
+  #actRow{gap:6px}
+  .chipbtn{flex:1 1 0;min-width:0;padding:0 6px}
+  .btn-primary{padding:0 18px}
+}
+@media (max-width:480px){
+  :root{--card-w:clamp(42px,13vw,60px)}
+  #actRow .actbtn{font-size:12.5px;letter-spacing:0}
+  #app{padding-left:6px;padding-right:6px}
+  .plate{padding:5px 9px}
+  .hud-title{display:none}
+  .modal{padding:18px 16px 14px}
+  .tool{min-width:58px;padding:3px 5px}
+}
+@media (max-height:620px){
+  :root{--card-w:clamp(40px,9vw,58px)}
+  #logPanel{display:none}
+  #table-area{grid-template-columns:1fr}
+}
+
+@media (max-height:560px){
+  :root{--card-w:38px}
+  #app{padding-top:4px;padding-bottom:4px;gap:5px}
+  #emblem{display:none}
+  .nametag{display:none}
+  .dieLabel{display:none}
+  #dealerZone,#playerZone{gap:2px}
+  #table{padding:4px 8px;border-radius:14px}
+  #table::after{inset:5px}
+  #controls{padding:4px 8px 5px;gap:4px;border-radius:10px}
+  .actbtn,.chipbtn,.tool{min-height:36px;padding-top:0;padding-bottom:0}
+  .btn-primary{min-height:38px;font-size:13px}
+  .chipbtn{font-size:12px}
+  #logPanel{display:none}
+  #tableMsg{font-size:11px;line-height:1.3}
+  #pot{min-height:18px}
+  .chip{width:16px;height:16px;font-size:7px}
+  .totalbox .tv{font-size:14px}
+  .totalbox{padding:1px 8px}
+  .tool .tc{display:none}
+}
+
+</style>
+</head>
+<body>
+<div id="feltTex"></div>
+<div id="vignette"></div>
+<div id="lamplight"></div>
+
+<div id="app">
+  <header id="hud">
+    <div class="plate loop-plate">
+      <div>
+        <div class="plate-title">LOOP</div>
+        <div class="plate-loop"><small>#</small><span id="loopLabel">1</span></div>
+      </div>
+      <div class="debt">탈출 자금<br><b id="chipsLabel">25</b><span class="slash">/</span><span id="goalLabel">100</span></div>
+    </div>
+    <div class="hud-title">회귀 <b>도박판</b></div>
+    <div class="hud-btns">
+      <button id="btnJournal" class="btn-plate">수첩 <span id="journalBadge" class="badge zero">0</span></button>
+      <button id="btnHelp" class="btn-plate" title="규칙">?</button>
+      <button id="btnSound" class="btn-plate" title="소리" aria-pressed="true">♪</button>
+    </div>
+  </header>
+
+  <main id="table-area">
+    <section id="table">
+      <div id="dealerZone" class="zone">
+        <div class="nametag"><span class="nm">딜러</span><span class="sub" id="dealerSub">NO NAME</span></div>
+        <div class="dealrow">
+          <div class="hand" id="dealerCards"></div>
+          <div class="sideCol">
+            <div class="die back" id="dealerDie">?</div>
+            <div class="dieLabel">운명의 눈</div>
+          </div>
+        </div>
+        <div class="totalbox" id="dealerTotalBox"><span class="tl">합계</span><span class="tv" id="dealerTotal">—</span></div>
+      </div>
+
+      <div id="feltCenter">
+        <div id="pot"></div>
+        <div id="emblem"><div class="ring"><span>21</span></div><div class="house">THE HOUSE ALWAYS WINS</div></div>
+        <div id="tableMsg">판돈을 고르세요.</div>
+      </div>
+
+      <div id="playerZone" class="zone">
+        <div class="totalbox" id="playerTotalBox"><span class="tl">합계</span><span class="tv" id="playerTotal">—</span></div>
+        <div class="dealrow">
+          <div class="hand" id="playerCards"></div>
+          <div class="sideCol">
+            <div class="die back" id="playerDie">?</div>
+            <div class="dieLabel">운명의 눈</div>
+          </div>
+        </div>
+        <div class="nametag"><span class="nm">나</span><span class="sub" id="playerSub">GUEST</span></div>
+      </div>
+    </section>
+
+    <aside id="logPanel">
+      <div class="log-head" id="logHead"><span>기록</span><span id="logFold">▾</span></div>
+      <div id="log"></div>
+    </aside>
+  </main>
+
+  <footer id="controls">
+    <div id="betRow" class="row">
+      <span class="rowlabel">판돈</span>
+      <button class="chipbtn" data-bet="5">5</button>
+      <button class="chipbtn" data-bet="10">10</button>
+      <button class="chipbtn" data-bet="25">25</button>
+      <button class="chipbtn" data-bet="all">전부</button>
+      <button id="btnDeal" class="btn-primary">딜</button>
+    </div>
+    <div id="actRow" class="row hidden">
+      <button id="btnHit" class="actbtn">히트</button>
+      <button id="btnStand" class="actbtn gold">스탠드</button>
+      <button id="btnDouble" class="actbtn">두 배로</button>
+      <button id="btnReroll" class="actbtn">리롤 <span id="diceLeft">3</span></button>
+      <div id="toolRow">
+        <button id="toolPeek" class="tool locked"><span class="tt">엿보기</span><span class="tc" id="toolPeekC">0</span></button>
+        <button id="toolRig" class="tool locked"><span class="tt">눈 바꾸기</span><span class="tc" id="toolRigC">0</span></button>
+        <button id="toolSwap" class="tool locked"><span class="tt">바꿔치기</span><span class="tc" id="toolSwapC">0</span></button>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<div id="title">
+  <div class="over">THE LOOPING TABLE</div>
+  <h1>회귀 <em>도박판</em></h1>
+  <p class="desc">
+    딜러는 이름을 말하지 않는다.<br>
+    이기는 법은 간단하다 — <b>21에 가깝게</b>, 카드와 <b>운명의 주사위</b>를 더해.<br>
+    하지만 이 테이블은 <b>공정하지 않다</b>. 지면 시간이 접히고, 판돈은 사라지고,<br>
+    <b>눈치챈 단서</b>만이 손에 남는다.
+  </p>
+  <button class="enter">테이블에 앉는다</button>
+  <div class="mem"></div>
+  <div class="foot">★ 칩 100개를 모아 탈출 열쇠를 사라 ★</div>
+</div>
+
+<div id="overlay"></div>
+<div id="flash"><div class="fl1">시간이 접힌다</div><div class="fl2" id="flashLoop">LOOP 2</div></div>
+
+<script>
+/* =========================================================
+   회귀 도박판 — RULES CORE (DOM-free, testable)
+   ========================================================= */
+(function (global) {
+  'use strict';
+
+  var GOAL = 100, START_CHIPS = 25, MIN_BET = 5, START_DICE = 3;
+
+  var SUITS = [
+    { s: '♠', red: false }, { s: '♥', red: true },
+    { s: '♦', red: true }, { s: '♣', red: false }
+  ];
+  var RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+
+  var CLUES = {
+    c1: {
+      id: 'c1', title: '세 번째 판의 두 얼굴 카드',
+      body: '세 번째 판마다 딜러의 엎드린 패는 필요한 만큼의 얼굴로 바뀐다. 덱에 없는 카드도, 두 장이 한 장이 되기도 한다. 그 판의 합계는 언제나 21이다. 딜러는 판을 시작할 때 검지로 테이블을 두 번 두드린다.',
+      counter: '그 카드를 내 쪽으로 가져오면 저주는 딜러 손을 떠난다. 대신 진짜 얼굴, 대개 낮은 카드가 내 손에 남는다.',
+      tool: 'swap'
+    },
+    c2: {
+      id: 'c2', title: '18의 저주',
+      body: '내가 18~20으로 서면 딜러는 덱을 보지 않고 정확히 20을 만든다. 카드가 21을 넘어도 20으로 정렬된다. 딜러는 그때마다 왼쪽 소매를 고쳐 잡는다.',
+      counter: '정확히 21로 서면 20은 나를 넘지 못한다. 주사위 눈 하나로 21을 맞출 수 있다.',
+      tool: 'rig'
+    },
+    c3: {
+      id: 'c3', title: '버스트 강탈',
+      body: '내가 버스트하면 판돈의 두 배가 사라진다. 테이블 규칙에는 없는 조항이다. 딜러는 버스트를 확인하고 미소 지은 뒤 칩을 두 배로 쓸어 간다.',
+      counter: '버스트 직전에 마지막 카드를 딜러의 엎드린 패와 바꾸면 버스트가 취소된다.',
+      tool: 'peek'
+    }
+  };
+
+  var TOOLS = {
+    peek: { id: 'peek', name: '딜러 패 엿보기', desc: '딜러의 엎드린 카드와 주사위 눈을 본다. 판당 1회.' },
+    rig: { id: 'rig', name: '주사위 눈 바꾸기', desc: '내 운명의 주사위 눈을 원하는 값으로 고정한다. 판당 1회.' },
+    swap: { id: 'swap', name: '카드 바꿔치기', desc: '내 카드 하나를 딜러의 엎드린 패와 맞바꾼다. 판당 1회.' }
+  };
+
+  function cardValue(r) {
+    if (r === 'A') return 11;
+    if (r === 'J' || r === 'Q' || r === 'K' || r === '10') return 10;
+    return parseInt(r, 10);
+  }
+
+  function buildDeck(rng) {
+    var deck = [], i, j, r, s;
+    for (i = 0; i < RANKS.length; i++) {
+      for (j = 0; j < SUITS.length; j++) {
+        r = RANKS[i]; s = SUITS[j];
+        deck.push({ r: r, s: s.s, v: cardValue(r), red: s.red, hidden: false, cursed: false });
+      }
+    }
+    // Fisher-Yates
+    for (i = deck.length - 1; i > 0; i--) {
+      var k = Math.floor(rng() * (i + 1));
+      var tmp = deck[i]; deck[i] = deck[k]; deck[k] = tmp;
+    }
+    return deck;
+  }
+
+  function total(cards, die) {
+    var sum = die || 0, aces = 0, i, c;
+    for (i = 0; i < cards.length; i++) {
+      c = cards[i];
+      if (c.r === 'A') aces++; else sum += c.v;
+    }
+    if (aces > 0 && sum + aces + 10 <= 21) return sum + aces + 10;
+    return sum + aces;
+  }
+
+  function soft(cards, die) {
+    var t = total(cards, die);
+    var sum = die || 0, aces = 0, i;
+    for (i = 0; i < cards.length; i++) { if (cards[i].r === 'A') aces++; else sum += cards[i].v; }
+    return t <= 21 && aces > 0 && (sum + aces + 10) === t;
+  }
+
+  function draw(state) {
+    if (state.deck.length < 6) {
+      state.deck = buildDeck(state.rng);
+      state.reshuffles = (state.reshuffles || 0) + 1;
+      state.reshuffled = true;
+    }
+    return state.deck.pop();
+  }
+
+  function d6(rng) { return 1 + Math.floor(rng() * 6); }
+
+  function createGame(opts) {
+    opts = opts || {};
+    var rng = opts.rng || Math.random;
+    var g = {
+      rng: rng,
+      loop: opts.loop || 1,
+      chips: opts.chips != null ? opts.chips : START_CHIPS,
+      startChips: START_CHIPS,
+      goal: GOAL,
+      minBet: MIN_BET,
+      round: 0,
+      phase: 'bet',            // bet | action | bust | dealer | showdown | over
+      bet: 0,
+      deck: buildDeck(rng),
+      reshuffles: 0,
+      player: { cards: [], die: 0 },
+      dealer: { cards: [], die: 0, revealed: false },
+      journal: (opts.journal || []).slice(),
+      tools: Object.assign({ peek: false, rig: false, swap: false }, opts.tools || {}),
+      charges: { peek: 0, rig: 0, swap: 0 },
+      diceLeft: opts.diceLeft != null ? opts.diceLeft : START_DICE,
+      peeked: false,
+      tell18: false,
+      lastResult: null,
+      countered: opts.countered || 0,
+      escapes: opts.escapes || 0,
+      roundsWon: opts.roundsWon || 0,
+      seen: (opts.seen || []).slice()
+    };
+    return g;
+  }
+
+  /* --- derived --- */
+  function playerTotal(g) { return total(g.player.cards, g.player.die); }
+  function dealerTotal(g) { return total(g.dealer.cards, g.dealer.die); }
+  function dealerNat(g) { return total(g.dealer.cards, g.dealer.die); }
+
+  /* --- round start --- */
+  function canBet(g, bet) {
+    if (g.phase !== 'bet') return false;
+    if (!(bet >= MIN_BET)) return false;
+    return bet <= g.chips;
+  }
+
+  function startRound(g, bet) {
+    if (!canBet(g, bet)) return { ok: false };
+    bet = Math.floor(bet);
+    var ev = [];
+    g.bet = bet;
+    g.chips -= bet;
+    g.round += 1;
+    g.player = { cards: [], die: 0 };
+    g.dealer = { cards: [], die: 0, revealed: false };
+    g.peeked = false;
+    g.tell18 = false;
+    g.bustRescue = false;
+    g.charges = {
+      peek: g.tools.peek ? 1 : 0,
+      rig: g.tools.rig ? 1 : 0,
+      swap: g.tools.swap ? 1 : 0
+    };
+
+    // deal: player, dealer up, player, dealer hole
+    g.player.cards.push(draw(g));
+    g.dealer.cards.push(draw(g));
+    g.player.cards.push(draw(g));
+    var hole = draw(g);
+    hole.hidden = true;
+    if (g.round % 3 === 0) hole.cursed = true;
+    g.dealer.cards.push(hole);
+
+    g.player.die = d6(g.rng);
+    g.dealer.die = d6(g.rng);
+
+    g.phase = 'action';
+    ev.push({ t: 'deal' });
+    if (g.round % 3 === 0) ev.push({ t: 'tell', k: 'c1' });
+    return { ok: true, events: ev, round: g.round };
+  }
+
+  /* --- player actions --- */
+  function hit(g) {
+    if (g.phase !== 'action') return { ok: false };
+    var c = draw(g);
+    g.player.cards.push(c);
+    var t = playerTotal(g);
+    var res = { ok: true, card: c, total: t, bust: t > 21, shuffled: !!g.reshuffled };
+    g.reshuffled = false;
+    if (t > 21) { g.phase = 'bust'; }
+    else if (checkTell(g)) { res.tell = 'c2'; }
+    return res;
+  }
+
+  function stand(g) {
+    if (g.phase !== 'action' && g.phase !== 'bust') return { ok: false };
+    if (g.phase === 'bust') return { ok: false }; // must use swap or settle
+    g.phase = 'dealer';
+    return { ok: true, total: playerTotal(g) };
+  }
+
+  function reroll(g) {
+    if (g.phase !== 'action') return { ok: false, reason: 'phase' };
+    if (g.diceLeft <= 0) return { ok: false, reason: 'empty' };
+    g.diceLeft -= 1;
+    var old = g.player.die;
+    g.player.die = d6(g.rng);
+    var t = playerTotal(g);
+    return { ok: true, from: old, to: g.player.die, total: t, bust: t > 21, tell: checkTell(g) };
+  }
+
+  function rigDie(g, face) {
+    if (!g.tools.rig || g.charges.rig <= 0) return { ok: false, reason: 'locked' };
+    if (g.phase !== 'action' && g.phase !== 'bust') return { ok: false, reason: 'phase' };
+    face = Math.max(1, Math.min(6, Math.floor(face)));
+    g.charges.rig -= 1;
+    g.player.die = face;
+    var t = playerTotal(g);
+    var wasBust = g.phase === 'bust';
+    if (wasBust && t <= 21) { g.phase = 'action'; g.bustRescue = true; }
+    return { ok: true, face: face, total: t, rescued: wasBust && t <= 21, tell: checkTell(g) };
+  }
+
+  function peek(g) {
+    if (!g.tools.peek || g.charges.peek <= 0) return { ok: false, reason: 'locked' };
+    if (g.phase !== 'action' && g.phase !== 'bust' && g.phase !== 'dealer') return { ok: false, reason: 'phase' };
+    g.charges.peek -= 1;
+    g.peeked = true;
+    var hole = g.dealer.cards[1];
+    return { ok: true, hole: hole, die: g.dealer.die, total: dealerTotal(g) };
+  }
+
+  function swapCard(g, index) {
+    if (!g.tools.swap || g.charges.swap <= 0) return { ok: false, reason: 'locked' };
+    if (g.phase !== 'action' && g.phase !== 'bust') return { ok: false, reason: 'phase' };
+    if (index < 0 || index >= g.player.cards.length) return { ok: false, reason: 'index' };
+    var mine = g.player.cards[index];
+    var hole = g.dealer.cards[1];
+    if (!hole) return { ok: false, reason: 'nohole' };
+    g.player.cards[index] = hole;
+    g.dealer.cards[1] = mine;
+    g.charges.swap -= 1;
+    var t = playerTotal(g);
+    var wasBust = g.phase === 'bust';
+    if (wasBust && t <= 21) { g.phase = 'action'; g.bustRescue = true; }
+    return {
+      ok: true, gained: hole, given: mine, total: t,
+      rescued: wasBust && t <= 21,
+      brokeCurse: !!hole.cursed,
+      tell: checkTell(g)
+    };
+  }
+
+  function checkTell(g) {
+    if (g.tell18) return false;
+    if (playerTotal(g) >= 18 && playerTotal(g) <= 21) { g.tell18 = true; return true; }
+    return false;
+  }
+
+  function canDouble(g) {
+    return g.phase === 'action' && g.player.cards.length === 2 && g.chips >= g.bet && g.bet > 0;
+  }
+
+  function doubleDown(g) {
+    if (!canDouble(g)) return { ok: false };
+    g.chips -= g.bet;
+    g.bet = g.bet * 2;
+    g.phase = 'dealer';
+    return { ok: true, bet: g.bet, total: playerTotal(g), bust: false };
+  }
+
+  /* --- settlement --- */
+  function resolve(g) {
+    if (g.phase !== 'dealer' && g.phase !== 'bust') return { ok: false };
+    var res = {
+      ok: true, trace: [], cheats: [], countered: [],
+      playerTotal: playerTotal(g), dealerTotal: 0,
+      playerBust: false, dealerBust: false, outcome: '', profit: 0,
+      exact21: false, newClues: [], newTools: []
+    };
+    var pT = res.playerTotal;
+    res.playerBust = pT > 21;
+    var dT = dealerNat(g);
+    var cursedSitting = !!(g.dealer.cards[1] && g.dealer.cards[1].cursed);
+    var i, c;
+
+    g.dealer.revealed = true;
+    for (i = 0; i < g.dealer.cards.length; i++) g.dealer.cards[i].hidden = false;
+    res.trace.push({ t: 'flip' });
+
+    if (!res.playerBust) {
+      if (cursedSitting) {
+        // C1: the two-faced card simply is 21
+        res.cheats.push('c1');
+        dT = 21;
+        res.trace.push({ t: 'curse', total: 21 });
+      } else if (pT >= 18 && dT < 20) {
+        // C2: dealer climbs to exactly 20, no matter the cards
+        res.cheats.push('c2');
+        var guard = 0;
+        while (dT < 20 && guard < 12) {
+          guard++;
+          c = draw(g);
+          g.dealer.cards.push(c);
+          dT = dealerNat(g);
+          res.trace.push({ t: 'ddraw', card: c, total: dT });
+          if (dT > 21) break;
+        }
+        if (dT !== 20) {
+          dT = 20;
+          res.trace.push({ t: 'snap', total: 20 });
+        }
+      } else {
+        // honest dealer: draws to 17
+        var g2 = 0;
+        while (dT < 17 && g2 < 12) {
+          g2++;
+          c = draw(g);
+          g.dealer.cards.push(c);
+          dT = dealerNat(g);
+          res.trace.push({ t: 'ddraw', card: c, total: dT });
+          if (dT > 21) break;
+        }
+      }
+    } else {
+      // C3: bust costs double
+      res.cheats.push('c3');
+      var holeLeft = !!(g.dealer.cards[1] && g.dealer.cards[1].cursed);
+      if (holeLeft) res.cheats.push('c1');
+    }
+
+    res.dealerTotal = dT;
+    res.dealerBust = dT > 21;
+    res.exact21 = !res.playerBust && pT === 21;
+
+    if (res.playerBust) res.outcome = 'lose';
+    else if (res.dealerBust) res.outcome = 'win';
+    else if (pT > dT) res.outcome = 'win';
+    else if (pT < dT) res.outcome = 'lose';
+    else res.outcome = 'push';
+
+    // "countered" — the cheat fired but the player turned it around
+    if (res.cheats.indexOf('c1') >= 0 && res.outcome === 'push') res.countered.push('c1');
+    if (res.cheats.indexOf('c2') >= 0 && res.outcome === 'win') res.countered.push('c2');
+    if (g.bustRescue && !res.playerBust) res.countered.push('c3');
+    if (res.countered.length) g.countered += res.countered.length;
+
+    // payout
+    var bet = g.bet, extra = 0;
+    if (res.outcome === 'push') {
+      g.chips += bet;
+      res.profit = 0;
+      res.returned = bet;
+    } else if (res.outcome === 'win') {
+      var p = res.exact21 ? Math.floor(bet * 1.5) : bet;
+      g.chips += bet + p;
+      res.profit = p;
+      res.returned = bet + p;
+    } else {
+      extra = res.cheats.indexOf('c3') >= 0 ? bet : 0;
+      if (extra) { g.chips = Math.max(0, g.chips - extra); }
+      res.profit = -(bet + extra);
+      res.returned = 0;
+    }
+
+    if (res.outcome === 'win') g.roundsWon += 1;
+
+    // discovery — the player notices the trick
+    var discover = [];
+    if (res.cheats.indexOf('c1') >= 0) discover.push('c1');
+    if (res.cheats.indexOf('c2') >= 0 && (res.outcome === 'lose' || res.outcome === 'push')) discover.push('c2');
+    if (res.cheats.indexOf('c3') >= 0) discover.push('c3');
+    for (i = 0; i < discover.length; i++) {
+      var id = discover[i];
+      if (g.journal.indexOf(id) < 0) {
+        g.journal.push(id);
+        res.newClues.push(id);
+        var tool = CLUES[id].tool;
+        if (!g.tools[tool]) {
+          g.tools[tool] = true;
+          res.newTools.push(tool);
+        }
+      }
+    }
+    g.phase = 'showdown';
+    g.lastResult = res;
+    res.chips = g.chips;
+    res.bankrupt = g.chips < g.minBet;
+    if (res.bankrupt) { res.break = true; }
+    res.canEscape = g.chips >= g.goal;
+    return res;
+  }
+
+  /* --- loop / escape --- */
+  function arm(g) {
+    if (g.phase !== 'showdown') return false;
+    if (g.chips < g.minBet) return false;
+    g.phase = 'bet';
+    g.bet = 0;
+    g.player = { cards: [], die: 0 };
+    g.dealer = { cards: [], die: 0, revealed: false };
+    g.peeked = false;
+    g.tell18 = false;
+    g.bustRescue = false;
+    return true;
+  }
+
+  function beginLoop(g) {
+    g.loop += 1;
+    g.chips = START_CHIPS;
+    g.round = 0;
+    g.bet = 0;
+    g.player = { cards: [], die: 0 };
+    g.dealer = { cards: [], die: 0, revealed: false };
+    g.diceLeft = START_DICE;
+    g.charges = { peek: 0, rig: 0, swap: 0 };
+    g.peeked = false;
+    g.tell18 = false;
+    g.bustRescue = false;
+    g.phase = 'bet';
+    g.deck = buildDeck(g.rng);
+    g.lastResult = null;
+    return g.loop;
+  }
+
+  function escape(g) {
+    if (g.chips < g.goal) return { ok: false };
+    var e = {
+      ok: true, loop: g.loop, journal: g.journal.slice(),
+      tools: Object.assign({}, g.tools), roundsWon: g.roundsWon,
+      chips: g.chips, escapes: g.escapes + 1
+    };
+    g.escapes += 1;
+    g.chips = 0;
+    g.phase = 'escaped';
+    return e;
+  }
+
+  global.GameCore = {
+    GOAL: GOAL, START_CHIPS: START_CHIPS, MIN_BET: MIN_BET, START_DICE: START_DICE,
+    CLUES: CLUES, TOOLS: TOOLS,
+    createGame: createGame, buildDeck: buildDeck, total: total, soft: soft,
+    playerTotal: playerTotal, dealerTotal: dealerTotal, canBet: canBet,
+    arm: arm,
+    startRound: startRound, hit: hit, stand: stand, reroll: reroll,
+    canDouble: canDouble, doubleDown: doubleDown,
+    rigDie: rigDie, peek: peek, swapCard: swapCard, resolve: resolve,
+    beginLoop: beginLoop, escape: escape, cardValue: cardValue
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+/* =========================================================
+   회귀 도박판 — UI / FLOW
+   ========================================================= */
+(function () {
+  'use strict';
+  var C = window.GameCore;
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = 'gamble-loop-v1';
+  var seenCards = new WeakSet();
+  var PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+
+  var g = null;
+  var betKey = '5';
+  var busy = false;
+  var swapMode = false;
+  var view = { dealerN: 0, revealed: false, total: null };
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  /* ---------------- audio ---------------- */
+  var Sfx = {
+    ctx: null, master: null, muted: false,
+    ensure: function () {
+      if (this.muted) return null;
+      try {
+        if (!this.ctx) {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          this.ctx = new AC();
+          this.master = this.ctx.createGain();
+          this.master.gain.value = 0.26;
+          this.master.connect(this.ctx.destination);
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        return this.ctx;
+      } catch (e) { return null; }
+    },
+    tone: function (freq, dur, type, vol, delay, slide) {
+      var ctx = this.ensure(); if (!ctx) return;
+      var t0 = ctx.currentTime + (delay || 0);
+      var o = ctx.createOscillator(), gn = ctx.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t0);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, slide), t0 + dur);
+      gn.gain.setValueAtTime(0.0001, t0);
+      gn.gain.exponentialRampToValueAtTime(vol == null ? 0.3 : vol, t0 + Math.min(0.015, dur * 0.3));
+      gn.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(gn); gn.connect(this.master);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    },
+    noise: function (dur, freq, vol, delay) {
+      var ctx = this.ensure(); if (!ctx) return;
+      var t0 = ctx.currentTime + (delay || 0);
+      var len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+      var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+      var src = ctx.createBufferSource(); src.buffer = buf;
+      var f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq || 2600; f.Q.value = 0.9;
+      var gn = ctx.createGain(); gn.gain.value = vol == null ? 0.5 : vol;
+      src.connect(f); f.connect(gn); gn.connect(this.master);
+      src.start(t0);
+    },
+    card: function () { this.noise(0.07, 3200, 0.45); },
+    chip: function () { this.tone(1150, 0.05, 'triangle', 0.13); this.tone(1720, 0.06, 'triangle', 0.09, 0.035); },
+    dice: function () {
+      for (var i = 0; i < 4; i++) this.noise(0.035, 1400 + Math.random() * 900, 0.3, i * 0.045);
+    },
+    click: function () { this.tone(420, 0.04, 'square', 0.06); },
+    win: function () {
+      var n = [523.25, 659.25, 783.99, 1046.5];
+      for (var i = 0; i < n.length; i++) this.tone(n[i], 0.28, 'triangle', 0.16, i * 0.075);
+    },
+    lose: function () { this.tone(150, 0.45, 'sawtooth', 0.16, 0, 62); this.noise(0.25, 400, 0.18); },
+    push: function () { this.tone(330, 0.16, 'sine', 0.12); this.tone(330, 0.18, 'sine', 0.09, 0.12); },
+    warn: function () { this.tone(660, 0.14, 'square', 0.1); this.tone(880, 0.18, 'square', 0.1, 0.14); },
+    clue: function () { this.tone(880, 0.5, 'sine', 0.12); this.tone(1320, 0.6, 'sine', 0.07, 0.05); this.tone(660, 0.7, 'sine', 0.06, 0.1); },
+    loop: function () { this.tone(420, 1.1, 'sine', 0.16, 0, 55); this.noise(0.7, 300, 0.12); },
+    escape: function () {
+      var n = [392, 523.25, 659.25, 783.99, 1046.5, 1318.5];
+      for (var i = 0; i < n.length; i++) this.tone(n[i], 0.5, 'triangle', 0.14, i * 0.12);
+    }
+  };
+
+  /* ---------------- log / message ---------------- */
+  function log(text, cls) {
+    var box = $('log');
+    var p = el('p', 'le' + (cls ? ' ' + cls : ''), text);
+    box.appendChild(p);
+    while (box.children.length > 60) box.removeChild(box.firstChild);
+    box.scrollTop = box.scrollHeight;
+  }
+  function setMsg(text, cls) {
+    var m = $('tableMsg');
+    m.textContent = text;
+    m.className = cls || '';
+  }
+  function toast(text) {
+    var t = el('div', 'toast', text);
+    document.body.appendChild(t);
+    setTimeout(function () { t.style.transition = 'opacity .4s'; t.style.opacity = '0'; }, 1500);
+    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 1950);
+  }
+
+  /* ---------------- render ---------------- */
+  function buildCard(card, opts) {
+    opts = opts || {};
+    var d = el('div', 'card');
+    if (opts.hidden) {
+      d.classList.add('back');
+      d.appendChild(el('span', 'pip', '◈'));
+    } else {
+      d.classList.add(card.red ? 'red' : 'black');
+      if (card.cursed) d.classList.add('cursed');
+      var tl = el('span', 'cnr tl');
+      tl.appendChild(el('b', null, card.r));
+      tl.appendChild(el('i', null, card.s));
+      d.appendChild(tl);
+      d.appendChild(el('span', 'pip', card.s));
+      var br = el('span', 'cnr br');
+      br.appendChild(el('b', null, card.r));
+      br.appendChild(el('i', null, card.s));
+      d.appendChild(br);
+    }
+    if (!seenCards.has(card)) { seenCards.add(card); d.classList.add('fresh'); }
+    if (opts.selectable) {
+      d.classList.add('sel');
+      d.setAttribute('role', 'button');
+      d.addEventListener('click', opts.onclick);
+    }
+    return d;
+  }
+
+  function buildDie(face, hidden, fresh) {
+    var d = el('div', 'die');
+    if (hidden || !face) {
+      d.classList.add('back');
+      d.textContent = '?';
+    } else {
+      var pips = PIPS[face] || PIPS[1];
+      for (var i = 0; i < 9; i++) {
+        var c = el('i');
+        if (pips.indexOf(i) >= 0) c.className = 'on';
+        d.appendChild(c);
+      }
+    }
+    if (fresh) d.classList.add('fresh');
+    return d;
+  }
+
+  function renderHand(box, cards, opts) {
+    box.innerHTML = '';
+    for (var i = 0; i < cards.length; i++) {
+      box.appendChild(buildCard(cards[i], opts(cards[i], i)));
+    }
+  }
+
+  function render() {
+    if (!g) return;
+    $('loopLabel').textContent = g.loop;
+    $('chipsLabel').textContent = g.chips;
+    $('goalLabel').textContent = g.goal;
+    var jb = $('journalBadge');
+    jb.textContent = g.journal.length;
+    jb.classList.toggle('zero', g.journal.length === 0);
+    $('dealerSub').textContent = g.loop > 1 ? 'REMEMBERS' : 'NO NAME';
+    $('playerSub').textContent = g.journal.length ? 'REMEMBERS ' + g.journal.length : 'GUEST';
+
+    /* dealer */
+    $('dealerZone').classList.toggle('empty', g.dealer.cards.length === 0);
+    $('playerZone').classList.toggle('empty', g.player.cards.length === 0);
+    var dCards = g.dealer.cards.slice(0, view.dealerN);
+    renderHand($('dealerCards'), dCards, function (card, i) {
+      var hide = (i > 0) && !view.revealed && !g.peeked;
+      return { hidden: hide };
+    });
+    var dDie = $('dealerDie');
+    var dDieNew = buildDie(g.dealer.die, !(view.revealed || (g.peeked && g.dealer.die)), false);
+    if (view.revealed || (g.peeked && g.dealer.die)) { dDieNew.classList.add('hl'); }
+    dDieNew.id = 'dealerDie';
+    dDie.parentNode.replaceChild(dDieNew, dDie);
+
+    var dT = view.total != null ? view.total : (g.dealer.revealed ? C.dealerTotal(g) : null);
+    var dTotalBox = $('dealerTotalBox');
+    if (view.revealed || g.peeked || view.total != null) {
+      $('dealerTotal').textContent = dT != null ? dT : C.dealerTotal(g);
+      dTotalBox.className = 'totalbox' + ((dT != null ? dT : C.dealerTotal(g)) > 21 ? ' bust' : '');
+    } else {
+      $('dealerTotal').textContent = g.dealer.cards.length ? '?' : '—';
+      dTotalBox.className = 'totalbox';
+    }
+
+    /* player */
+    renderHand($('playerCards'), g.player.cards, function (card) {
+      return { selectable: swapMode, onclick: (function () { return function () { doSwap(card); }; })() };
+    });
+    var pDie = $('playerDie');
+    var pDieNew = buildDie(g.player.die, !g.player.die, false);
+    pDie.parentNode.replaceChild(pDieNew, pDie);
+    pDieNew.id = 'playerDie';
+
+    var pT = C.playerTotal(g);
+    var pBox = $('playerTotalBox');
+    if (g.player.cards.length) {
+      $('playerTotal').textContent = pT;
+      pBox.className = 'totalbox' + (pT > 21 ? ' bust' : '');
+    } else {
+      $('playerTotal').textContent = '—';
+      pBox.className = 'totalbox';
+    }
+
+    /* pot */
+    var pot = $('pot');
+    pot.innerHTML = '';
+    if (g.bet > 0) {
+      var parts = chipSplit(g.bet);
+      var stack = el('div', 'potstack');
+      for (var k = 0; k < parts.length; k++) {
+        var ch = el('div', 'chip c' + parts[k]);
+        if (parts[k] >= 25) ch.textContent = String(parts[k]);
+        stack.appendChild(ch);
+      }
+      pot.appendChild(stack);
+      pot.appendChild(el('span', 'potlabel', '판돈 ' + g.bet));
+    }
+
+    /* controls */
+    var betting = g.phase === 'bet';
+    var acting = g.phase === 'action' || g.phase === 'bust' || g.phase === 'dealer';
+    $('betRow').classList.toggle('hidden', !betting);
+    $('actRow').classList.toggle('hidden', !acting);
+
+    if (betting) {
+      var btns = document.querySelectorAll('#betRow .chipbtn');
+      for (var b = 0; b < btns.length; b++) {
+        var v = btns[b].getAttribute('data-bet');
+        var amt = v === 'all' ? g.chips : parseInt(v, 10);
+        btns[b].disabled = amt < C.MIN_BET || amt > g.chips;
+        btns[b].classList.toggle('sel', v === betKey);
+      }
+      $('btnDeal').disabled = !C.canBet(g, betAmount()) || busy;
+    }
+
+    if (acting) {
+      $('btnHit').disabled = g.phase !== 'action' || busy;
+      $('btnStand').disabled = busy || g.phase === 'dealer';
+      $('btnStand').textContent = g.phase === 'bust' ? '정산' : (g.phase === 'dealer' ? '정산 중…' : '스탠드');
+      $('btnDouble').disabled = busy || !C.canDouble(g);
+      $('btnDouble').classList.toggle('hidden', g.phase !== 'action');
+      $('btnReroll').disabled = g.phase !== 'action' || g.diceLeft <= 0 || busy;
+      $('diceLeft').textContent = g.diceLeft;
+      setTool('toolPeek', 'peek', 'toolPeekC');
+      setTool('toolRig', 'rig', 'toolRigC');
+      setTool('toolSwap', 'swap', 'toolSwapC');
+      $('toolSwap').classList.toggle('armed', swapMode);
+    }
+
+    updateEscape();
+  }
+
+  function chipSplit(amount) {
+    var out = [], denoms = [100, 50, 25, 10, 5];
+    for (var i = 0; i < denoms.length && out.length < 9; i++) {
+      while (amount >= denoms[i] && out.length < 9) { out.push(denoms[i]); amount -= denoms[i]; }
+    }
+    return out;
+  }
+
+  function setTool(id, tool, countId) {
+    var btn = $(id);
+    var owned = !!g.tools[tool];
+    btn.classList.toggle('locked', !owned);
+    var charged = g.charges[tool] > 0;
+    $(countId).textContent = owned ? g.charges[tool] + '회' : '잠김';
+    btn.disabled = busy || !owned || !charged || (g.phase !== 'action' && g.phase !== 'bust');
+  }
+
+  function updateEscape() {
+    var b = $('btnEscape');
+    var show = g && g.phase === 'bet' && g.chips >= g.goal;
+    if (show && !b) {
+      b = el('button', 'btn-primary escape', '탈출 열쇠 · ' + g.goal + '칩');
+      b.id = 'btnEscape';
+      b.addEventListener('click', tryEscape);
+      $('betRow').appendChild(b);
+    } else if (!show && b && b.parentNode) {
+      b.parentNode.removeChild(b);
+    } else if (show && b) {
+      b.disabled = busy;
+    }
+  }
+
+  function syncView() {
+    view.dealerN = g.dealer.cards.length;
+    view.revealed = g.dealer.revealed;
+    view.total = null;
+  }
+  function resetView() {
+    view.dealerN = 0; view.revealed = false; view.total = null;
+    if (g) { view.dealerN = g.dealer.cards.length; view.revealed = g.dealer.revealed; }
+  }
+
+  /* ---------------- dealer tells ---------------- */
+  function tellC1() {
+    log('딜러가 검지로 테이블을 두 번 두드렸다.', 'tell');
+    if (g.journal.indexOf('c1') >= 0) log('  (세 번째 판 — 두 얼굴 카드가 온다)', 'gold');
+    Sfx.warn();
+    setMsg('딜러의 손가락이 테이블을 두 번 두드린다.', 'warn');
+  }
+  function tellC2() {
+    log('딜러가 왼쪽 소매를 한 번 고쳐 잡았다.', 'tell');
+    if (g.journal.indexOf('c2') >= 0) log('  (18 이상 — 딜러가 20을 만들 것이다)', 'gold');
+    Sfx.warn();
+  }
+
+  /* ---------------- actions ---------------- */
+  function betAmount() {
+    return betKey === 'all' ? g.chips : parseInt(betKey, 10);
+  }
+  function clampBet() {
+    if (!g) return C.MIN_BET;
+    var amt = betAmount();
+    if (!(amt >= C.MIN_BET) || amt > g.chips) betKey = 'all';
+    return betAmount();
+  }
+
+  async function deal() {
+    if (busy || g.phase !== 'bet') return;
+    var bet = clampBet();
+    Sfx.chip();
+    swapMode = false;
+    if (!C.canBet(g, bet)) { toast('판돈이 부족하다.'); return; }
+    var r = C.startRound(g, bet);
+    if (!r.ok) return;
+    resetView();
+    render();
+    log(g.round + '번째 판 — 판돈 ' + bet + '칩.', 'sys');
+    setMsg('히트 또는 스탠드.', '');
+    Sfx.card();
+    await sleep(260);
+    if (g.round % 3 === 0) tellC1();
+    clampBet();
+    render();
+    save();
+  }
+
+  async function hit() {
+    if (busy || g.phase !== 'action') return;
+    swapMode = false;
+    var r = C.hit(g);
+    if (!r.ok) return;
+    syncView();
+    Sfx.card();
+    render();
+    var d = $('playerCards').lastChild;
+    if (d) d.classList.add('fresh');
+    if (r.shuffled) log('덱이 바뀌었다. 딜러가 새 덱을 섞는다.', 'sys');
+    if (r.bust) {
+      Sfx.lose();
+      setMsg('버스트 — ' + r.total + '. 21을 넘었다.', 'bad');
+      log('버스트 — ' + r.total, 'bad');
+    } else if (r.tell) {
+      tellC2();
+    }
+    render();
+  }
+
+  async function reroll() {
+    if (busy || g.phase !== 'action') return;
+    var r = C.reroll(g);
+    if (!r.ok) { if (r.reason === 'empty') toast('이번 회귀의 주사위를 다 썼다.'); return; }
+    Sfx.dice();
+    syncView();
+    render();
+    var el2 = $('playerDie'); if (el2) el2.classList.add('rolling');
+    log('주사위를 다시 굴렸다 — ' + r.from + ' → ' + r.to + ' (합계 ' + r.total + ')', 'sys');
+    if (r.total > 21) { setMsg('버스트 — ' + r.total, 'bad'); Sfx.lose(); }
+    else if (r.tell) tellC2();
+    render();
+  }
+
+  function peek() {
+    if (busy || (g.phase !== 'action' && g.phase !== 'bust')) return;
+    var r = C.peek(g);
+    if (!r.ok) { if (r.reason === 'locked') toast('아직 눈치채지 못한 속임수다.'); return; }
+    Sfx.clue();
+    syncView();
+    log('엎드린 패 — ' + r.hole.r + r.hole.s + ' · 주사위 ' + r.die + ' → 합계 ' + r.total, 'gold');
+    setMsg('엎드린 패를 보았다. ' + r.hole.r + r.hole.s + ' / 주사위 ' + r.die, 'warn');
+    render();
+  }
+
+  function openRig() {
+    if (busy) return;
+    if (!g.tools.rig) { toast('아직 눈치채지 못한 속임수다.'); return; }
+    if (g.charges.rig <= 0) { toast('이번 판에는 이미 썼다.'); return; }
+    var body = document.createElement('div');
+    body.appendChild(el('p', null, '내 운명의 주사위 눈을 고정한다. 이번 판의 합계가 곧바로 바뀐다.'));
+    var wrap = el('div', 'facepick');
+    var m = modal({
+      title: '주사위 눈 바꾸기',
+      sub: 'CHEAT · 1회',
+      bodyEl: body,
+      buttons: [{ label: '취소', cls: 'actbtn' }]
+    });
+    for (var f = 1; f <= 6; f++) {
+      (function (face) {
+        var b = el('button', 'facebtn');
+        b.appendChild(buildDie(face, false, false));
+        b.appendChild(el('span', null, C.total(g.player.cards, face) <= 21 ? String(C.total(g.player.cards, face)) : '버스트'));
+        b.addEventListener('click', function () {
+          m.close();
+          var r = C.rigDie(g, face);
+          if (!r.ok) return;
+          Sfx.dice();
+          syncView(); render();
+          var de = $('playerDie'); if (de) de.classList.add('rolling');
+          log('주사위 눈을 ' + face + '으로 바꿔치기했다 — 합계 ' + r.total, 'gold');
+          setMsg('주사위 눈이 ' + face + '으로 굳었다. 합계 ' + r.total + '.', 'warn');
+          if (r.rescued) { log('버스트가 취소되었다.', 'good'); Sfx.win(); }
+          render();
+        });
+        wrap.appendChild(b);
+      })(f);
+    }
+    body.appendChild(wrap);
+  }
+
+  function startSwap() {
+    if (busy) return;
+    if (!g.tools.swap) { toast('아직 눈치채지 못한 속임수다.'); return; }
+    if (g.charges.swap <= 0) { toast('이번 판에는 이미 썼다.'); return; }
+    if (swapMode) { swapMode = false; setMsg('바꿔치기를 취소했다.'); render(); return; }
+    swapMode = true;
+    setMsg(g.phase === 'bust' ? '버스트를 되돌릴 카드를 고르세요. (한 번 더 누르면 취소)' : '딜러에게 넘길 내 카드를 고르세요. (한 번 더 누르면 취소)', 'warn');
+    render();
+  }
+
+  function doSwap(card) {
+    if (!swapMode) return;
+    var idx = g.player.cards.indexOf(card);
+    if (idx < 0) return;
+    var r = C.swapCard(g, idx);
+    if (!r.ok) return;
+    swapMode = false;
+    Sfx.card(); Sfx.warn();
+    syncView(); render();
+    log('카드를 바꿔치기했다 — ' + r.given.r + r.given.s + ' ↔ ' + r.gained.r + r.gained.s + ' · 내 합계 ' + r.total, 'gold');
+    if (r.brokeCurse) log('두 얼굴 카드가 내 손으로 넘어왔다. 저주는 딜러를 떠났다.', 'good');
+    if (r.rescued) { log('버스트가 취소되었다.', 'good'); setMsg('버스트 취소 — 합계 ' + r.total + '.', 'good'); Sfx.win(); }
+    else setMsg('바꿔치기 완료 — 합계 ' + r.total + '.', '');
+    render();
+  }
+
+  async function stand() {
+    if (busy) return;
+    if (g.phase === 'bust') { settle(); return; }
+    var r = C.stand(g);
+    if (!r.ok) return;
+    settle();
+  }
+
+  async function doubleDown() {
+    if (busy || !C.canDouble(g)) return;
+    var r = C.doubleDown(g);
+    if (!r.ok) { toast('지금은 두 배로를 할 수 없다.'); return; }
+    Sfx.chip(); Sfx.card();
+    syncView(); render();
+    log('두 배로 — 판돈 ' + r.bet + '칩. 이 손으로 승부한다.', 'gold');
+    setMsg('두 배로 — 판돈 ' + r.bet + '칩. 합계 ' + r.total + '으로 승부.', 'warn');
+    await sleep(560);
+    settle();
+  }
+
+  /* ---------------- settlement ---------------- */
+  async function settle() {
+    if (busy) return;
+    if (g.phase !== 'dealer' && g.phase !== 'bust') return;
+    busy = true;
+    swapMode = false;
+    var res = C.resolve(g);
+    render();
+    await playTrace(res);
+    await showResult(res);
+    save();
+    await showClues(res.newClues);
+    await afterRound(res);
+    busy = false;
+    render();
+  }
+
+  async function playTrace(res) {
+    for (var i = 0; i < res.trace.length; i++) {
+      var s = res.trace[i];
+      if (s.t === 'flip') {
+        view.revealed = true; view.total = null;
+        render(); Sfx.card();
+        await sleep(520);
+      } else if (s.t === 'ddraw') {
+        view.dealerN = Math.min(g.dealer.cards.length, view.dealerN + 1);
+        render(); Sfx.card();
+        await sleep(330);
+      } else if (s.t === 'curse') {
+        view.revealed = true; view.total = 21;
+        render(); Sfx.warn();
+        setMsg('엎드린 패가 다른 얼굴을 보인다 — 21', 'warn');
+        await sleep(1000);
+      } else if (s.t === 'snap') {
+        view.total = s.total;
+        render(); Sfx.warn();
+        setMsg('카드가 ' + s.total + '으로 정렬된다.', 'warn');
+        await sleep(800);
+      }
+    }
+    view.revealed = true;
+    view.dealerN = g.dealer.cards.length;
+    view.total = res.dealerTotal;
+    render();
+    await sleep(260);
+  }
+
+  async function showResult(res) {
+    var pT = res.playerTotal, dT = res.dealerTotal, txt, cls;
+    if (res.outcome === 'win') {
+      txt = res.exact21 ? ('정확히 21 — 승리, +' + res.profit + '칩 (1.5배)') : ('승리 — +' + res.profit + '칩');
+      cls = 'good'; Sfx.win();
+    } else if (res.outcome === 'push') {
+      txt = '무승부 — 판돈 ' + res.returned + '칩을 돌려받는다'; cls = 'warn'; Sfx.push();
+    } else {
+      txt = '패배 — ' + (-res.profit) + '칩'; cls = 'bad'; Sfx.lose();
+    }
+    setMsg(pT + ' 대 ' + dT + ' · ' + txt, cls);
+    log(pT + ' 대 ' + dT + ' — ' + txt, cls === 'good' ? 'good' : cls === 'bad' ? 'bad' : '');
+    if (res.countered.length) {
+      log('속임수를 되돌려줬다. 딜러의 손이 잠깐 멈췄다.', 'gold');
+    }
+    render();
+    if (res.outcome === 'win') {
+      var cards = $('playerCards').children;
+      for (var i = 0; i < cards.length; i++) cards[i].classList.add('win');
+    }
+    await sleep(res.countered.length ? 1300 : 1050);
+  }
+
+  async function afterRound(res) {
+    render();
+    if (res.bankrupt) { await doLoop(); return; }
+    C.arm(g);
+    clampBet();
+    g.dealer.cards = []; g.dealer.die = 0; g.player.cards = []; g.player.die = 0;
+    view.revealed = false; view.total = null; view.dealerN = 0;
+    render();
+    if (g.chips >= g.goal) {
+      log('칩 ' + g.chips + '개. 탈출 열쇠를 살 수 있다.', 'gold');
+      setMsg('탈출 자금이 모였다 — 열쇠를 사거나, 조금 더 앉아 있을 수 있다.', 'good');
+      Sfx.clue();
+    } else {
+      setMsg('판돈을 고르세요.', '');
+    }
+  }
+
+  /* ---------------- loop ---------------- */
+  var LOOP_LINES = [
+    '',
+    '처음 뵙겠습니다. 규칙은 간단합니다. 21에 가까운 쪽이 이깁니다.',
+    '또 오셨군요. …제가 아까 이 말을 했던가요?',
+    '세 번째입니다. 당신은 뭔가를 기억하고 있군요. 그건 반칙입니다.',
+    '몇 번째인지 세는 것도 지쳤습니다. 앉으시죠.',
+    '당신의 수첩이 두꺼워지고 있군요. 이제 제가 불리합니다.'
+  ];
+
+  async function doLoop() {
+    busy = true;
+    Sfx.loop();
+    var fl = $('flash');
+    $('flashLoop').textContent = 'LOOP ' + (g.loop + 1);
+    fl.classList.add('show');
+    await sleep(1100);
+    var n = C.beginLoop(g);
+    fl.classList.remove('show');
+    save();
+    resetView(); clampBet(); render();
+    log('— Loop ' + n + ' — 칩은 ' + g.chips + '개로 돌아왔다. 수첩은 그대로다.', 'gold');
+    var line = LOOP_LINES[Math.min(n, LOOP_LINES.length - 1)];
+    modal({
+      title: 'LOOP ' + n,
+      sub: '회귀',
+      dismissable: false,
+      html: '<p>시간이 접힌다. 손에 쥔 칩이 ' + g.chips + '개로 돌아왔지만, <b style="color:#f3dc92">수첩에 적은 단서</b>와 <b style="color:#f3dc92">사기 도구</b>는 그대로 남아 있다.</p>' +
+        '<p style="color:#d9b46a;font-style:italic">딜러: “' + line + '”</p>' +
+        '<p style="font-size:11.5px;color:rgba(239,230,208,.5)">단서 ' + g.journal.length + '개 · 보유 도구 ' + toolCount() + '개</p>',
+      buttons: [{ label: '다시 앉는다', cls: 'btn-primary', onClick: function () { setMsg('판돈을 고르세요.', ''); } }]
+    });
+    busy = false;
+    render();
+  }
+
+  function toolCount() {
+    var t = 0; if (g.tools.peek) t++; if (g.tools.rig) t++; if (g.tools.swap) t++; return t;
+  }
+
+  /* ---------------- clues / journal ---------------- */
+  function showClues(list) {
+    return new Promise(function (resolve) {
+      if (!list.length) { resolve(); return; }
+      var id = list[0], clue = C.CLUES[id];
+      Sfx.clue();
+      var html = '<div class="cluebox">' + clue.body + '</div>';
+      var tool = C.TOOLS[clue.tool];
+      html += '<div class="unlock"><span class="ic">🩸</span><div class="tx"><b>' + tool.name + '</b><span>' + tool.desc + '</span></div></div>';
+      html += '<p style="margin-top:12px;font-size:12px;color:#8fd6ad">역이용 — ' + clue.counter + '</p>';
+      var m = modal({
+        title: clue.title,
+        sub: '단서 발견 · ' + (g.journal.indexOf(id) + 1) + ' / 3',
+        html: html,
+        dismissable: false,
+        buttons: [{
+          label: '수첩에 적는다', cls: 'btn-primary', onClick: function () {
+            log('단서를 적었다 — ' + clue.title, 'clue');
+            if (C.TOOLS[clue.tool] && g.tools[clue.tool]) log('사기 도구 획득 — ' + tool.name, 'gold');
+            showClues(list.slice(1)).then(resolve);
+          }
+        }]
+      });
+    });
+  }
+
+  function openJournal() {
+    Sfx.click();
+    var ids = ['c1', 'c2', 'c3'];
+    var html = '<div class="jlist">';
+    for (var i = 0; i < ids.length; i++) {
+      var id = ids[i], found = g.journal.indexOf(id) >= 0;
+      if (found) {
+        var cl = C.CLUES[id];
+        html += '<div class="jitem"><div class="jh">' + cl.title + '</div><div class="jb">' + cl.body + '</div><div class="jc">도구 — ' + C.TOOLS[cl.tool].name + '</div></div>';
+      } else {
+        html += '<div class="jitem locked"><div class="jh">??? — 아직 눈치채지 못했다</div><div class="jb">딜러의 손버릇을 보고, 이상하게 진 판을 되짚어 보라.</div></div>';
+      }
+    }
+    html += '</div><p style="margin-top:14px;font-size:11.5px;color:rgba(239,230,208,.45)">단서 ' + g.journal.length + '개 · Loop ' + g.loop + ' · 탈출 ' + g.escapes + '회</p>';
+    modal({ title: '수첩', sub: 'JOURNAL', html: html, buttons: [{ label: '닫기', cls: 'actbtn' }] });
+  }
+
+  function openHelp() {
+    Sfx.click();
+    var html = '<div class="rules">' +
+      '<p><b>이 테이블은 블랙잭이 아니다.</b> 카드 두 장에서 시작해, 운명의 주사위 한 개를 더한다.</p>' +
+      '<ul>' +
+      '<li>내 패 = 카드 합 + <b>운명의 주사위</b>(1~6). 딜러도 주사위를 하나 굴리지만 엎어 둔다.</li>' +
+      '<li>21에 가까운 쪽이 이긴다. 넘으면 <b>버스트</b>.</li>' +
+      '<li>정확히 21로 이기면 <span class="ex">×1.5</span>, 그 외 승리는 <span class="ex">×1</span>.</li>' +
+      '<li>딜러는 자기 차례에 17 이상이면 멈춘다.</li>' +
+      '<li><b>두 배로</b> — 첫 두 장에서만. 판돈을 두 배로 올리고, 카드를 더 받지 않은 채 그대로 승부한다.</li>' +
+      '<li>판돈은 5 / 10 / 25 / 전부. 칩이 5 미만이면 파산하고 <b>회귀</b>한다.</li>' +
+      '<li>탈출 열쇠는 <b>100칩</b>. 모으면 테이블을 떠날 수 있다.</li>' +
+      '</ul>' +
+      '<p><b>그런데 이 테이블은 공정하지 않다.</b> 딜러는 특정한 순간에 규칙을 어긴다. 그 순간을 눈치채면 수첩에 단서가 남고, 그 단서가 <b>사기 도구</b>가 된다. 회귀해도 수첩과 도구는 사라지지 않는다.</p>' +
+      '<p style="font-size:12px;color:#d9b46a">단서 3개를 모두 모으면 딜러의 속임수를 전부 역이용할 수 있다.</p>' +
+      '<p style="font-size:11.5px;color:rgba(239,230,208,.45)">조작 — 판돈 선택 후 딜. 히트/스탠드. 도구는 판당 1회. 수첩은 상단 버튼.</p>' +
+      '</div>';
+    modal({
+      title: '규칙', sub: 'HOW TO PLAY', html: html,
+      buttons: [
+        { label: '기억을 지운다', cls: 'actbtn', onClick: function () { confirmReset(); } },
+        { label: '닫기', cls: 'btn-primary' }
+      ]
+    });
+  }
+
+  function confirmReset() {
+    modal({
+      title: '기억을 지운다', sub: 'RESET',
+      html: '<p>수첩과 사기 도구, 루프 기록이 모두 사라진다. Loop 1의 아무것도 모르는 손님으로 돌아간다.</p>',
+      buttons: [
+        { label: '취소', cls: 'actbtn' },
+        { label: '지운다', cls: 'btn-primary', onClick: function () { hardReset(); } }
+      ]
+    });
+  }
+
+  /* ---------------- endings ---------------- */
+  function tryEscape() {
+    if (g.chips < g.goal) return;
+    modal({
+      title: '탈출 열쇠',
+      sub: 'THE KEY',
+      html: '<p>딜러가 금속 열쇠를 테이블 위로 밀어 놓는다. 값은 ' + g.goal + '칩. 전부 잃고 문 밖으로 나갈 수도 있고, 조금 더 앉아 있을 수도 있다.</p>' +
+        '<p style="font-size:12px;color:rgba(239,230,208,.55)">지금 가진 칩: ' + g.chips + '</p>',
+      buttons: [
+        { label: '계속 앉아 있는다', cls: 'actbtn' },
+        {
+          label: g.goal + '칩을 내고 탈출한다', cls: 'btn-primary', onClick: function () {
+            var e = C.escape(g);
+            if (!e.ok) return;
+            render();
+            save();
+            showEnding(e);
+          }
+        }
+      ]
+    });
+  }
+
+  function showEnding(e) {
+    Sfx.escape();
+    var rank, rankline;
+    if (e.loop === 1) { rank = 'S'; rankline = '한 번도 죽지 않고 판을 꿰뚫었다.'; }
+    else if (e.loop <= 3) { rank = 'A'; rankline = '몇 번의 회귀 끝에 손버릇을 읽어냈다.'; }
+    else { rank = 'B'; rankline = '몇 번을 돌아도 포기하지 않았다. 그것도 재능이다.'; }
+    var html = '<p>열쇠는 생각보다 무겁다. 문을 밀자 바깥의 공기가 처음으로 차갑지 않다.</p>' +
+      '<p style="color:#d9b46a;font-style:italic">딜러: “…다음에도 또 오시겠죠. 당신은 이제 제 테이블을 전부 알고 있으니까.”</p>' +
+      '<div class="endstats">' +
+      '<div><span>LOOP</span><b>' + e.loop + '</b></div>' +
+      '<div><span>단서</span><b>' + e.journal.length + ' / 3</b></div>' +
+      '<div><span>승리</span><b>' + e.roundsWon + '판</b></div>' +
+      '<div><span>등급</span><b class="rank">' + rank + '</b></div>' +
+      '</div><p style="font-size:12px;color:rgba(239,230,208,.5)">' + rankline + '</p>';
+    modal({
+      title: '탈출 성공', sub: 'ESCAPED', html: html, dismissable: false,
+      buttons: [{ label: '기억을 쥔 채로 다시 앉는다', cls: 'btn-primary', onClick: function () { resumeAfterEscape(); } }]
+    });
+  }
+
+  function resumeAfterEscape() {
+    var journal = g.journal.slice(), tools = Object.assign({}, g.tools), loop = 1, escapes = g.escapes, rw = g.roundsWon, ctr = g.countered;
+    g = C.createGame({ journal: journal, tools: tools, loop: loop, escapes: escapes, roundsWon: rw, countered: ctr });
+    betKey = '5';
+    resetView(); render(); save();
+    $('log').innerHTML = '';
+    log('새 테이블. 수첩은 여전히 주머니에 있다.', 'sys');
+    setMsg('판돈을 고르세요.', '');
+  }
+
+  function hardReset() {
+    try { localStorage.removeItem(KEY); } catch (e) { }
+    g = C.createGame({});
+    betKey = '5';
+    resetView(); render();
+    $('log').innerHTML = '';
+    log('기억을 지웠다. Loop 1. 아무것도 모르는 손님으로 앉는다.', 'sys');
+    setMsg('판돈을 고르세요.', '');
+    close();
+  }
+
+  /* ---------------- modal ---------------- */
+  var current = null;
+  function modal(opts) {
+    var ov = $('overlay');
+    ov.innerHTML = '';
+    var dismissable = opts.dismissable !== false;
+    var m = el('div', 'modal');
+    if (opts.title) m.appendChild(el('h2', null, opts.title));
+    if (opts.sub) m.appendChild(el('div', 'sub', opts.sub));
+    if (opts.html) {
+      var wrap = el('div');
+      wrap.innerHTML = opts.html;
+      m.appendChild(wrap);
+    }
+    if (opts.bodyEl) m.appendChild(opts.bodyEl);
+    var bar = el('div', 'mbtns');
+    var inst = { close: close, dismissable: dismissable };
+    (opts.buttons || []).forEach(function (b) {
+      var btn = el('button', b.cls || 'actbtn', b.label);
+      btn.addEventListener('click', function () {
+        Sfx.click();
+        if (!b.keep) inst.close();
+        if (b.onClick) b.onClick();
+      });
+      bar.appendChild(btn);
+    });
+    m.appendChild(bar);
+    ov.appendChild(m);
+    ov.classList.add('show');
+    ov.onclick = function (ev) { if (ev.target === ov && dismissable) inst.close(); };
+    function close() {
+      ov.classList.remove('show');
+      ov.innerHTML = '';
+      ov.onclick = null;
+      if (current === inst) current = null;
+    }
+    current = inst;
+    return inst;
+  }
+  function close() {
+    if (current && current.dismissable === false) return;
+    var ov = $('overlay');
+    ov.classList.remove('show'); ov.innerHTML = ''; ov.onclick = null;
+    current = null;
+  }
+
+  /* ---------------- persistence ---------------- */
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        loop: g.loop, journal: g.journal, tools: g.tools,
+        escapes: g.escapes, roundsWon: g.roundsWon, countered: g.countered, seen: g.journal
+      }));
+    } catch (e) { }
+  }
+  function loadSave() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || typeof o !== 'object') return null;
+      return o;
+    } catch (e) { return null; }
+  }
+
+  /* ---------------- boot ---------------- */
+  function startRun(saved) {
+    g = C.createGame(saved ? {
+      journal: saved.journal || [], tools: saved.tools || {},
+      loop: saved.loop || 1, escapes: saved.escapes || 0,
+      roundsWon: saved.roundsWon || 0, countered: saved.countered || 0
+    } : {});
+    betKey = '5';
+    resetView();
+    render();
+  }
+
+  function bind() {
+    $('btnDeal').addEventListener('click', function () { Sfx.click(); deal(); });
+    $('btnHit').addEventListener('click', function () { Sfx.click(); hit(); });
+    $('btnStand').addEventListener('click', function () { Sfx.click(); stand(); });
+    $('btnDouble').addEventListener('click', function () { Sfx.click(); doubleDown(); });
+    $('btnReroll').addEventListener('click', function () { reroll(); });
+    $('toolPeek').addEventListener('click', function () { peek(); });
+    $('toolRig').addEventListener('click', function () { openRig(); });
+    $('toolSwap').addEventListener('click', function () { startSwap(); });
+    $('btnJournal').addEventListener('click', openJournal);
+    $('btnHelp').addEventListener('click', openHelp);
+    $('btnSound').addEventListener('click', function () {
+      Sfx.muted = !Sfx.muted;
+      $('btnSound').textContent = Sfx.muted ? '✕' : '♪';
+      $('btnSound').classList.toggle('dim', Sfx.muted);
+      if (!Sfx.muted) { Sfx.ensure(); Sfx.click(); }
+      try { localStorage.setItem(KEY + '-mute', Sfx.muted ? '1' : '0'); } catch (e) { }
+    });
+    $('logHead').addEventListener('click', function () {
+      $('logPanel').classList.toggle('folded');
+      $('logFold').textContent = $('logPanel').classList.contains('folded') ? '▸' : '▾';
+    });
+    var chipBtns = document.querySelectorAll('#betRow .chipbtn');
+    for (var i = 0; i < chipBtns.length; i++) {
+      (function (btn) {
+        btn.addEventListener('click', function () {
+          if (g.phase !== 'bet') return;
+          var v = btn.getAttribute('data-bet');
+          betKey = v;
+          Sfx.chip();
+          render();
+        });
+      })(chipBtns[i]);
+    }
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { close(); swapMode = false; render(); return; }
+      if ($('overlay').classList.contains('show')) {
+        if (e.key === 'Enter') {
+          var b = document.querySelector('#overlay .mbtns .btn-primary');
+          if (b) b.click();
+        }
+        return;
+      }
+      if (e.key === 'Enter' && g.phase === 'bet') deal();
+      else if (e.key === 'h' || e.key === 'H' || e.key === ' ') { e.preventDefault(); hit(); }
+      else if (e.key === 's' || e.key === 'S') stand();
+      else if (e.key === 'j' || e.key === 'J') openJournal();
+    });
+  }
+
+  function init() {
+    var saved = loadSave();
+    try {
+      if (localStorage.getItem(KEY + '-mute') === '1') { Sfx.muted = true; $('btnSound').textContent = '✕'; $('btnSound').classList.add('dim'); }
+    } catch (e) { }
+    startRun(saved);
+    bind();
+
+    var t = document.getElementById('title');
+    var mem = document.querySelector('#title .mem');
+    if (saved && saved.journal && saved.journal.length) {
+      mem.textContent = '남아 있는 기억 — Loop ' + (saved.loop || 1) + ' · 단서 ' + saved.journal.length + '개 · 도구 ' + Object.keys(saved.tools || {}).filter(function (k) { return saved.tools[k]; }).length + '개';
+    } else {
+      mem.textContent = '첫 번째 손님. 아직 아무것도 모른다.';
+    }
+    document.querySelector('#title .enter').addEventListener('click', function () {
+      Sfx.ensure(); Sfx.chip();
+      t.classList.add('gone');
+      setTimeout(function () { t.style.display = 'none'; }, 650);
+      $('log').innerHTML = '';
+      log('녹색 펠트. 금색 테두리. 딜러는 이름을 말하지 않았다.', 'sys');
+      if (g.loop > 1) log('Loop ' + g.loop + ' — 이상하게도 이 테이블이 낯설지 않다.', 'gold');
+      log('탈출 열쇠는 100칩이다.', 'sys');
+      setMsg('판돈을 고르세요.', '');
+      render();
+    });
+    render();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
